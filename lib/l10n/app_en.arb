@@ -1,0 +1,7 @@
+{
+  "@@locale": "en",
+  "appTitle": "NutriAI OS",
+  "@appTitle": {
+    "description": "The title of the application"
+  }
+}
