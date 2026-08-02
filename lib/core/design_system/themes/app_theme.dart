@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'app_colors.dart';
-import 'app_typography.dart';
-
+import '../tokens/app_colors.dart';
+import '../tokens/app_typography.dart';
+import '../component_themes/app_component_themes.dart';
 /// Centralized ThemeData assembly for NutriAI OS.
 class AppTheme {
   const AppTheme._();
@@ -25,7 +25,12 @@ class AppTheme {
         bodySmall: AppTypography.bodySmall,
         labelLarge: AppTypography.labelLarge,
       ),
+      elevatedButtonTheme: AppComponentThemes.elevatedButtonTheme,
+      inputDecorationTheme: AppComponentThemes.inputDecorationTheme,
+      cardTheme: AppComponentThemes.cardTheme,
+      appBarTheme: AppComponentThemes.appBarTheme,
     );
+
   }
 
   static ThemeData get darkTheme {
