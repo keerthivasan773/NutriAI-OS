@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/auth/presentation/guards/auth_guards.dart';
 import '../../features/auth/presentation/routes/auth_routes.dart';
+import '../../features/shell/routes/shell_routes.dart';
 
 /// Provides the centralized router configuration using go_router.
 final routerProvider = Provider<GoRouter>((ref) {
@@ -16,7 +17,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   final profileGuard = ref.read(profileCompletedGuardProvider);
 
   return GoRouter(
-    initialLocation: '/',
+    initialLocation: '/dashboard',
     redirect: (context, state) {
       // Priority 1: Check Auth
       final authRedirect = authGuard.redirect(context, state, authState);
@@ -34,6 +35,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       ...authRoutes,
+      ...shellRoutes,
     ],
   );
 });
