@@ -1,0 +1,45 @@
+# ==============================================================================
+# NutriAI OS Root .gitignore
+# ==============================================================================
+
+# Node.js & Backend
+backend/node_modules/
+backend/dist/
+backend/.env
+backend/.env.production
+backend/.env.staging
+backend/.env.local
+backend/*.log
+backend/coverage/
+
+# Flutter & Dart
+nutriai_os/.dart_tool/
+nutriai_os/.flutter-plugins
+nutriai_os/.flutter-plugins-dependencies
+nutriai_os/.pub-cache/
+nutriai_os/.pub/
+nutriai_os/.packages
+nutriai_os/build/
+nutriai_os/android/app/debug/
+nutriai_os/android/app/profile/
+nutriai_os/android/app/release/
+nutriai_os/app.*.symbols
+nutriai_os/app.*.map.json
+nutriai_os/*.g.dart
+nutriai_os/*.freezed.dart
+nutriai_os/*.drift.dart
+
+# Miscellaneous & Backups
+*.log
+*.zip
+*.tmp
+.DS_Store
+Thumbs.db
+migrate_working_dir/
+
+# IDE Configuration
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws

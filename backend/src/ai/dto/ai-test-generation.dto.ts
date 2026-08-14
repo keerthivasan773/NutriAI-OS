@@ -1,0 +1,9 @@
+import { IsString, IsNotEmpty } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
+
+export class AiTestGenerationDto {
+  @ApiProperty({ example: 'Generate a healthy breakfast idea with high protein' })
+  @IsString()
+  @IsNotEmpty()
+  prompt: string;
+}
