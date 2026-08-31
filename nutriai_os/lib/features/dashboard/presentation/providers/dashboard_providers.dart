@@ -8,6 +8,9 @@ import '../../application/usecases/refresh_dashboard_usecase.dart';
 import '../controllers/dashboard_controller.dart';
 import '../controllers/dashboard_state.dart';
 
+import '../../../../core/network/network_config.dart';
+import '../../../../core/network/network_providers.dart';
+
 // Service
 final mockDashboardServiceProvider = Provider((ref) => MockDashboardService());
 
@@ -15,7 +18,12 @@ final mockDashboardServiceProvider = Provider((ref) => MockDashboardService());
 final remoteDashboardDataSourceProvider = Provider<RemoteDashboardDataSource>((
   ref,
 ) {
-  return RemoteDashboardDataSourceImpl(ref.watch(mockDashboardServiceProvider));
+  if (NetworkConfig.isMock) {
+    return MockRemoteDashboardDataSourceImpl(
+      ref.watch(mockDashboardServiceProvider),
+    );
+  }
+  return RemoteDashboardDataSourceImpl(ref.watch(apiClientProvider));
 });
 
 // Repository

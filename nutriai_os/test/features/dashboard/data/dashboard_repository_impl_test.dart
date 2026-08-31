@@ -40,16 +40,33 @@ void main() {
       );
     });
 
-    test('should return left(AppException) on throw', () async {
+    test('should return left(AppException) on AppException throw', () async {
       when(
         () => mockRemoteDataSource.fetchDashboard(),
-      ).thenThrow(Exception('Network error'));
+      ).thenThrow(const NetworkException('No internet'));
 
       final result = await repository.fetchDashboard();
 
       expect(result.isLeft, true);
       result.fold(
-        (l) => expect(l, isA<AppException>()),
+        (l) {
+          expect(l, isA<NetworkException>());
+          expect((l as NetworkException).message, 'No internet');
+        },
+        (r) => fail('Should not be right'),
+      );
+    });
+
+    test('should return left(ServerException) on generic exception throw', () async {
+      when(
+        () => mockRemoteDataSource.fetchDashboard(),
+      ).thenThrow(Exception('Generic error'));
+
+      final result = await repository.fetchDashboard();
+
+      expect(result.isLeft, true);
+      result.fold(
+        (l) => expect(l, isA<ServerException>()),
         (r) => fail('Should not be right'),
       );
     });

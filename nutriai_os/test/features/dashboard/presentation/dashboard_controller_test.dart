@@ -118,14 +118,36 @@ void main() {
       await future;
     });
 
-    test('refresh() emits [Refreshing, Loaded]', () async {
-      // First populate it
+    test('refresh() emits [Refreshing, Loaded] when previously loaded', () async {
       when(() => mockGetUseCase(any())).thenAnswer(
         (_) async =>
             const Right<AppException, DashboardEntity>(tDashboardEntityLoaded),
       );
-      // Hack to skip actually having metrics for empty check, the controller code treats 0 metrics/goals as empty. We'll let it be empty in this test or redefine it.
-      // Actually, we'll just mock controller.state directly if we could, but we can just use empty check logic.
+      when(() => mockRefreshUseCase(any())).thenAnswer(
+        (_) async =>
+            const Right<AppException, DashboardEntity>(tDashboardEntityLoaded),
+      );
+
+      await controller.load();
+
+      final future = expectLater(
+        controller.stream,
+        emitsInOrder([
+          isA<DashboardState>().having(
+            (s) => s.maybeWhen(refreshing: (_) => true, orElse: () => false),
+            'is refreshing',
+            true,
+          ),
+          isA<DashboardState>().having(
+            (s) => s.maybeWhen(loaded: (_) => true, orElse: () => false),
+            'is loaded',
+            true,
+          ),
+        ]),
+      );
+
+      await controller.refresh();
+      await future;
     });
   });
 }

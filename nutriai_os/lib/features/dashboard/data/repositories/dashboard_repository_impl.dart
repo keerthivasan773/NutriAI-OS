@@ -15,6 +15,8 @@ class DashboardRepositoryImpl implements DashboardRepository {
       final dto = await remoteDataSource.fetchDashboard();
       final entity = DashboardMapper.toEntity(dto);
       return Right(entity);
+    } on AppException catch (e) {
+      return Left(e);
     } catch (e) {
       return Left(ServerException('Failed to fetch dashboard: $e'));
     }

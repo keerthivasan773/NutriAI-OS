@@ -23,7 +23,9 @@ class DashboardController extends StateNotifier<DashboardState> {
 
     result.fold((AppException error) => state = DashboardState.error(error),
         (DashboardEntity entity) {
-      if (entity.metrics.isEmpty && entity.goals.isEmpty) {
+      if (entity.metrics.isEmpty &&
+          entity.goals.isEmpty &&
+          entity.dailyProgress == null) {
         state = const DashboardState.empty();
       } else {
         final vm = DashboardViewModelMapper.mapToViewModel(entity);
@@ -51,7 +53,9 @@ class DashboardController extends StateNotifier<DashboardState> {
       (AppException error) =>
           state = DashboardState.error(error), // Reverts to error on fail
       (DashboardEntity entity) {
-        if (entity.metrics.isEmpty && entity.goals.isEmpty) {
+        if (entity.metrics.isEmpty &&
+            entity.goals.isEmpty &&
+            entity.dailyProgress == null) {
           state = const DashboardState.empty();
         } else {
           final vm = DashboardViewModelMapper.mapToViewModel(entity);

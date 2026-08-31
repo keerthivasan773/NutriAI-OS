@@ -1,3 +1,4 @@
+import '../../../../core/network/api_client.dart';
 import '../dtos/dashboard_dto.dart';
 import '../mock/mock_dashboard_service.dart';
 
@@ -6,13 +7,25 @@ abstract class RemoteDashboardDataSource {
 }
 
 class RemoteDashboardDataSourceImpl implements RemoteDashboardDataSource {
-  // Hardcoded to mock for this milestone
+  RemoteDashboardDataSourceImpl(this._apiClient);
 
-  RemoteDashboardDataSourceImpl(this.mockService);
-  final MockDashboardService mockService;
+  final ApiClient _apiClient;
+  static const String _endpoint = '/dashboard';
 
   @override
   Future<DashboardDTO> fetchDashboard() async {
-    return mockService.fetchDashboard();
+    final response = await _apiClient.get<Map<String, dynamic>>(_endpoint);
+    return DashboardDTO.fromJson(response.data!);
+  }
+}
+
+class MockRemoteDashboardDataSourceImpl implements RemoteDashboardDataSource {
+  MockRemoteDashboardDataSourceImpl(this._service);
+
+  final MockDashboardService _service;
+
+  @override
+  Future<DashboardDTO> fetchDashboard() async {
+    return _service.fetchDashboard();
   }
 }

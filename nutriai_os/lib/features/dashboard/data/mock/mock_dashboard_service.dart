@@ -8,6 +8,10 @@ class MockDashboardService {
     return const DashboardDTO(
       userName: 'Alex',
       avatarUrl: 'https://i.pravatar.cc/150?u=a042581f4e29026704d',
+      dailyProgress: DailyProgressDTO(
+        caloriesConsumed: 1200,
+        caloriesGoal: 2000,
+      ),
       metrics: [
         MetricDTO(
           title: 'Water',

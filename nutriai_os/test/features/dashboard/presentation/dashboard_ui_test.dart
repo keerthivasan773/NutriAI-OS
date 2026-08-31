@@ -6,6 +6,7 @@ import 'package:nutriai_os/features/dashboard/presentation/components/dashboard_
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nutriai_os/features/dashboard/presentation/providers/dashboard_providers.dart';
 import 'package:nutriai_os/features/dashboard/presentation/controllers/dashboard_state.dart';
+import 'package:nutriai_os/features/dashboard/presentation/models/daily_progress_view_model.dart';
 import 'package:nutriai_os/features/dashboard/presentation/models/greeting_view_model.dart';
 import 'package:nutriai_os/features/dashboard/presentation/models/weekly_summary_view_model.dart';
 import 'package:nutriai_os/features/dashboard/presentation/controllers/dashboard_controller.dart';
@@ -35,6 +36,10 @@ void main() {
         greeting: 'Good morning,',
         userName: 'User',
         avatarUrl: '',
+      ),
+      dailyProgress: DailyProgressViewModel(
+        caloriesConsumed: 1200,
+        caloriesGoal: 2000,
       ),
       metrics: [],
       goals: [],

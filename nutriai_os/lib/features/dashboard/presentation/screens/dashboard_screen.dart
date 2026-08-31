@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/design_system/tokens/app_breakpoints.dart';
 import '../../../../core/design_system/tokens/app_spacing.dart';
 import '../constants/dashboard_strings.dart';
-import '../models/dashboard_dummy_data.dart';
 import '../components/dashboard_section.dart';
 import '../components/greeting_header.dart';
 import '../components/daily_progress_card.dart';
@@ -70,13 +69,14 @@ class DashboardScreen extends ConsumerWidget {
   Widget _buildMobileLayout(DashboardViewModel vm) {
     return SliverList(
       delegate: SliverChildListDelegate([
-        const DashboardSection(
-          title: DashboardStrings.dailyProgress,
-          child: DailyProgressCard(
-            caloriesConsumed: 1200,
-            caloriesGoal: 2000,
+        if (vm.dailyProgress != null)
+          DashboardSection(
+            title: DashboardStrings.dailyProgress,
+            child: DailyProgressCard(
+              caloriesConsumed: vm.dailyProgress!.caloriesConsumed,
+              caloriesGoal: vm.dailyProgress!.caloriesGoal,
+            ),
           ),
-        ),
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -95,7 +95,7 @@ class DashboardScreen extends ConsumerWidget {
         DashboardSection(
           title: DashboardStrings.todaysGoals,
           child: Column(
-            children: DashboardDummyData.goals
+            children: vm.goals
                 .map<Widget>((goal) => GoalCard(viewModel: goal))
                 .toList(),
           ),
@@ -120,13 +120,14 @@ class DashboardScreen extends ConsumerWidget {
           Expanded(
             child: Column(
               children: [
-                const DashboardSection(
-                  title: DashboardStrings.dailyProgress,
-                  child: DailyProgressCard(
-                    caloriesConsumed: 1200,
-                    caloriesGoal: 2000,
+                if (vm.dailyProgress != null)
+                  DashboardSection(
+                    title: DashboardStrings.dailyProgress,
+                    child: DailyProgressCard(
+                      caloriesConsumed: vm.dailyProgress!.caloriesConsumed,
+                      caloriesGoal: vm.dailyProgress!.caloriesGoal,
+                    ),
                   ),
-                ),
                 const DashboardSection(
                   title: DashboardStrings.quickActions,
                   child: QuickActionsSection(),

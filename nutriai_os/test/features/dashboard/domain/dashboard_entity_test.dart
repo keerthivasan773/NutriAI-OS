@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nutriai_os/features/dashboard/domain/entities/daily_progress_entity.dart';
 import 'package:nutriai_os/features/dashboard/domain/entities/dashboard_entity.dart';
 import 'package:nutriai_os/features/dashboard/domain/entities/metric_entity.dart';
 import 'package:nutriai_os/features/dashboard/domain/entities/weekly_summary_entity.dart';
@@ -19,10 +20,13 @@ void main() {
         iconCode: 'water_drop',
       );
       const summary = WeeklySummaryEntity(summaryText: 'Test');
+      const progress1 = DailyProgressEntity(caloriesConsumed: 1200, caloriesGoal: 2000);
+      const progress2 = DailyProgressEntity(caloriesConsumed: 1200, caloriesGoal: 2000);
 
       const entity1 = DashboardEntity(
         userName: 'Alex',
         avatarUrl: 'url',
+        dailyProgress: progress1,
         metrics: [metric1],
         goals: [],
         weeklySummary: summary,
@@ -30,6 +34,7 @@ void main() {
       const entity2 = DashboardEntity(
         userName: 'Alex',
         avatarUrl: 'url',
+        dailyProgress: progress2,
         metrics: [metric2],
         goals: [],
         weeklySummary: summary,

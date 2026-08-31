@@ -1,7 +1,9 @@
+import '../../domain/entities/daily_progress_entity.dart';
 import '../../domain/entities/dashboard_entity.dart';
 import '../../domain/entities/metric_entity.dart';
 import '../../domain/entities/goal_entity.dart';
 import '../../domain/entities/weekly_summary_entity.dart';
+import '../models/daily_progress_view_model.dart';
 import '../models/greeting_view_model.dart';
 import '../models/metric_view_model.dart';
 import '../models/goal_view_model.dart';
@@ -12,9 +14,19 @@ class DashboardViewModelMapper {
   static DashboardViewModel mapToViewModel(DashboardEntity entity) {
     return DashboardViewModel(
       greeting: _mapGreeting(entity),
+      dailyProgress: entity.dailyProgress != null
+          ? _mapDailyProgress(entity.dailyProgress!)
+          : null,
       metrics: entity.metrics.map(_mapMetric).toList(),
       goals: entity.goals.map(_mapGoal).toList(),
       weeklySummary: _mapSummary(entity.weeklySummary),
+    );
+  }
+
+  static DailyProgressViewModel _mapDailyProgress(DailyProgressEntity entity) {
+    return DailyProgressViewModel(
+      caloriesConsumed: entity.caloriesConsumed,
+      caloriesGoal: entity.caloriesGoal,
     );
   }
 
