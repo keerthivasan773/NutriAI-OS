@@ -6,13 +6,15 @@ abstract class AuthFailure extends AppException {
 }
 
 class InvalidCredentialsFailure extends AuthFailure {
-  const InvalidCredentialsFailure()
-      : super('Invalid email or password.', code: 'AUTH-001');
+  const InvalidCredentialsFailure([
+    super.message = 'Invalid email or password.',
+  ]) : super(code: 'AUTH-001');
 }
 
 class EmailAlreadyInUseFailure extends AuthFailure {
-  const EmailAlreadyInUseFailure()
-      : super('This email is already registered.', code: 'AUTH-002');
+  const EmailAlreadyInUseFailure([
+    super.message = 'This email is already registered. Please log in.',
+  ]) : super(code: 'AUTH-002');
 }
 
 class WeakPasswordFailure extends AuthFailure {

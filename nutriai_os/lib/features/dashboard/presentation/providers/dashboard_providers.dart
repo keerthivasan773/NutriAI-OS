@@ -40,5 +40,5 @@ final dashboardControllerProvider =
   return DashboardController(
     getDashboardUseCase: ref.watch(getDashboardUseCaseProvider),
     refreshDashboardUseCase: ref.watch(refreshDashboardUseCaseProvider),
-  );
+  )..load();
 });

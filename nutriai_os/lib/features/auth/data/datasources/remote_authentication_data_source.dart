@@ -8,10 +8,10 @@ import '../dtos/requests/register_request_dto.dart';
 abstract class RemoteAuthenticationDataSource {
   Future<AuthEntity> login(String email, String password);
   Future<AuthEntity> register(String email, String password, String name);
-  Future<void> logout();
+  Future<void> logout([String? refreshToken]);
   Future<void> resetPassword(String email);
   Future<void> verifyEmail(String code);
-  Future<AuthEntity> refreshSession();
+  Future<AuthEntity> refreshSession([String? refreshToken]);
   Future<AuthEntity> restoreSession();
 }
 
@@ -63,24 +63,21 @@ class RemoteAuthenticationDataSourceImpl
   }
 
   @override
-  Future<void> logout() async {
-    // Optionally notify backend. If it fails, we ignore it since local logout must still proceed.
+  Future<void> logout([String? refreshToken]) async {
     try {
-      await _apiClient.post<dynamic>(_logoutEndpoint);
+      final data = refreshToken != null ? {'refreshToken': refreshToken} : null;
+      await _apiClient.post<dynamic>(_logoutEndpoint, data: data);
     } catch (_) {
       // Ignore network errors on logout.
     }
   }
 
   @override
-  Future<AuthEntity> refreshSession() async {
-    // Note: The interceptor will not catch 401s for requests that have 'requiresAuth': false
-    // However, refresh endpoint typically needs a refresh token either via cookie or body.
-    // If sent via header, it might bypass the standard AuthInterceptor or use a custom one.
-    // Assuming refresh token is sent via secure HTTP-only cookie by the backend, or we post it.
-    // Let's assume standard behavior where the backend reads a refresh token.
+  Future<AuthEntity> refreshSession([String? refreshToken]) async {
+    final data = refreshToken != null ? {'refreshToken': refreshToken} : null;
     final response = await _apiClient.post<Map<String, dynamic>>(
       _refreshEndpoint,
+      data: data,
       extra: {'requiresAuth': false},
     );
 

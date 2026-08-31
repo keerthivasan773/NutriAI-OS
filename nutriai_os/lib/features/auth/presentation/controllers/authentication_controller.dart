@@ -57,16 +57,18 @@ class AuthenticationController extends StateNotifier<AuthenticationState> {
           }
         });
       },
-      (auth) => _emitSuccessState(auth),
+      (auth) {
+        _emitSuccessState(auth);
+      },
     );
   }
 
-  Future<void> register(String email, String password, String name) async {
+  Future<bool> register(String email, String password, String name) async {
     state = const AuthenticationState.loading();
     final params = RegisterParams(email: email, password: password, name: name);
     final result = await _registerUseCase(params);
 
-    result.fold(
+    return result.fold(
       (error) {
         state = AuthenticationState.error(error);
         Future.delayed(const Duration(seconds: 2), () {
@@ -75,8 +77,12 @@ class AuthenticationController extends StateNotifier<AuthenticationState> {
             state = const AuthenticationState.unauthenticated();
           }
         });
+        return false;
       },
-      (auth) => _emitSuccessState(auth),
+      (auth) {
+        state = const AuthenticationState.unauthenticated();
+        return true;
+      },
     );
   }
 

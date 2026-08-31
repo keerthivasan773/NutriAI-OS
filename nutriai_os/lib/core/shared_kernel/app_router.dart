@@ -17,18 +17,22 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/dashboard',
     redirect: (context, state) {
-      // Priority 1: Check Auth
-      final authRedirect = authGuard.redirect(context, state, authState);
-      if (authRedirect != null && state.matchedLocation != '/login') {
-        return authRedirect;
-      }
+      final isGuestRoute = state.matchedLocation == '/login' ||
+          state.matchedLocation == '/register' ||
+          state.matchedLocation == '/welcome' ||
+          state.matchedLocation == '/forgot-password';
 
-      // If going to login/register, check guest guard
-      if (state.matchedLocation == '/login') {
+      // If accessing a guest route, check guestGuard (redirects authenticated users to /dashboard)
+      if (isGuestRoute) {
         return guestGuard.redirect(context, state, authState);
       }
 
-      // Add more specific guard logic here as features expand
+      // Priority 1: Check Auth for protected routes
+      final authRedirect = authGuard.redirect(context, state, authState);
+      if (authRedirect != null) {
+        return authRedirect;
+      }
+
       return null;
     },
     routes: [...authRoutes, ...shellRoutes],

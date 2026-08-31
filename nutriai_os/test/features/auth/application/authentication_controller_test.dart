@@ -101,5 +101,30 @@ void main() {
       await controller.login('test@test.com', 'wrong');
       await future;
     });
+
+    test('register emits [Loading, Unauthenticated] on success', () async {
+      registerFallbackValue(
+        const RegisterParams(email: '', password: '', name: ''),
+      );
+      when(
+        () => mockRegisterUseCase(any()),
+      ).thenAnswer((_) async => Right<AppException, AuthEntity>(tAuthEntity));
+
+      final future = expectLater(
+        controller.stream,
+        emitsInOrder([
+          const AuthenticationState.loading(),
+          const AuthenticationState.unauthenticated(),
+        ]),
+      );
+
+      final success = await controller.register(
+        'test@test.com',
+        'password123',
+        'Test User',
+      );
+      expect(success, isTrue);
+      await future;
+    });
   });
 }

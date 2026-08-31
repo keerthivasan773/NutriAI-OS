@@ -54,5 +54,5 @@ final workoutControllerProvider =
     ref.watch(fetchWorkoutSessionUseCaseProvider),
     ref.watch(logWorkoutUseCaseProvider),
     ref.watch(completeWorkoutUseCaseProvider),
-  );
+  )..load('session1');
 });

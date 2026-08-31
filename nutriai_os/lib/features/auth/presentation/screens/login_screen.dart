@@ -35,9 +35,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   void _submit() {
-    ref
-        .read(authControllerProvider.notifier)
-        .login(_emailController.text, _passwordController.text);
+    final authState = ref.read(authControllerProvider);
+    if (authState.maybeWhen(loading: () => true, orElse: () => false)) {
+      return;
+    }
+
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    if (email.isEmpty ||
+        !RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a valid email address')),
+      );
+      return;
+    }
+
+    if (password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter your password')),
+      );
+      return;
+    }
+
+    ref.read(authControllerProvider.notifier).login(email, password);
   }
 
   @override
@@ -106,12 +127,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         footer: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SocialLoginSection(onGoogleTap: () {}, onAppleTap: () {}),
+            SocialLoginSection(
+              onGoogleTap: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Google sign-in is not configured yet'),
+                  ),
+                );
+              },
+              onAppleTap: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Apple sign-in is not configured yet'),
+                  ),
+                );
+              },
+            ),
             const SizedBox(height: 32),
             AuthFooter(
               text: 'Don\'t have an account?',
               actionText: AuthStrings.register,
-              onActionTap: () => context.go('/register'),
+              onActionTap: () => context.push('/register'),
             ),
           ],
         ),

@@ -15,7 +15,7 @@ class MockAuthenticationController extends StateNotifier<AuthenticationState>
   @override
   Future<void> logout() async {}
   @override
-  Future<void> register(String email, String password, String name) async {}
+  Future<bool> register(String email, String password, String name) async => true;
 }
 
 void main() {
@@ -49,6 +49,34 @@ void main() {
 
       // Assuming AppButton shows a CircularProgressIndicator when loading
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    });
+
+    testWidgets('shows snackbar when Google button is tapped', (
+      tester,
+    ) async {
+      final mockController = MockAuthenticationController(
+        const AuthenticationState.unauthenticated(),
+      );
+      await tester.pumpWidget(createWidgetUnderTest(mockController));
+
+      await tester.ensureVisible(find.text('Google'));
+      await tester.tap(find.text('Google'));
+      await tester.pump();
+      expect(find.text('Google sign-in is not configured yet'), findsOneWidget);
+    });
+
+    testWidgets('shows snackbar when Apple button is tapped', (
+      tester,
+    ) async {
+      final mockController = MockAuthenticationController(
+        const AuthenticationState.unauthenticated(),
+      );
+      await tester.pumpWidget(createWidgetUnderTest(mockController));
+
+      await tester.ensureVisible(find.text('Apple'));
+      await tester.tap(find.text('Apple'));
+      await tester.pump();
+      expect(find.text('Apple sign-in is not configured yet'), findsOneWidget);
     });
   });
 }

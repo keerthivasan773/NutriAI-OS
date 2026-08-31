@@ -31,6 +31,52 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     super.dispose();
   }
 
+  void _submit() async {
+    final authState = ref.read(authControllerProvider);
+    if (authState.maybeWhen(loading: () => true, orElse: () => false)) {
+      return;
+    }
+
+    final name = _nameController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter your name')),
+      );
+      return;
+    }
+
+    if (email.isEmpty ||
+        !RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a valid email address')),
+      );
+      return;
+    }
+
+    if (password.isEmpty || password.length < 6) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Password must be at least 6 characters')),
+      );
+      return;
+    }
+
+    final success = await ref
+        .read(authControllerProvider.notifier)
+        .register(email, password, name);
+
+    if (success && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Account created successfully. Please log in.'),
+        ),
+      );
+      context.go('/login');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
@@ -85,13 +131,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         submitButton: AppButton(
           text: AuthStrings.register,
           state: buttonState,
-          onPressed: () {
-            ref.read(authControllerProvider.notifier).register(
-                  _emailController.text,
-                  _passwordController.text,
-                  _nameController.text,
-                );
-          },
+          onPressed: _submit,
         ),
         footer: AuthFooter(
           text: 'Already have an account?',

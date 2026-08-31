@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Interface for the application logger.
 abstract class LoggerService {
   /// Log a verbose message.
@@ -16,21 +18,30 @@ abstract class LoggerService {
   void e(dynamic message, [dynamic error, StackTrace? stackTrace]);
 }
 
-/// A default implementation of LoggerService using the logger package.
+/// A default implementation of LoggerService using debugPrint.
 class DefaultLoggerService implements LoggerService {
-  // TODO: integrate with logger package.
   @override
-  void v(dynamic message, [dynamic error, StackTrace? stackTrace]) {}
+  void v(dynamic message, [dynamic error, StackTrace? stackTrace]) {
+    debugPrint('[VERBOSE] $message ${error ?? ""}');
+  }
 
   @override
-  void d(dynamic message, [dynamic error, StackTrace? stackTrace]) {}
+  void d(dynamic message, [dynamic error, StackTrace? stackTrace]) {
+    debugPrint('[DEBUG] $message ${error ?? ""}');
+  }
 
   @override
-  void i(dynamic message, [dynamic error, StackTrace? stackTrace]) {}
+  void i(dynamic message, [dynamic error, StackTrace? stackTrace]) {
+    debugPrint('[INFO] $message ${error ?? ""}');
+  }
 
   @override
-  void w(dynamic message, [dynamic error, StackTrace? stackTrace]) {}
+  void w(dynamic message, [dynamic error, StackTrace? stackTrace]) {
+    debugPrint('[WARN] $message ${error ?? ""}');
+  }
 
   @override
-  void e(dynamic message, [dynamic error, StackTrace? stackTrace]) {}
+  void e(dynamic message, [dynamic error, StackTrace? stackTrace]) {
+    debugPrint('[ERROR] $message ${error ?? ""} ${stackTrace ?? ""}');
+  }
 }

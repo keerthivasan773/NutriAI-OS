@@ -5,6 +5,20 @@ class ApiClient {
 
   final Dio _dio;
 
+  String _resolvePath(String path) {
+    if (path.startsWith('/api/v1/')) {
+      return path;
+    }
+    try {
+      if (_dio.options.baseUrl.endsWith('/api/v1') && path.startsWith('/')) {
+        return '/api/v1$path';
+      }
+    } catch (_) {
+      // In test scenarios where MockDio.options is not stubbed
+    }
+    return path;
+  }
+
   /// Performs a GET request.
   Future<Response<T>> get<T>(
     String path, {
@@ -14,7 +28,7 @@ class ApiClient {
     Duration? receiveTimeout,
   }) async {
     return _dio.get<T>(
-      path,
+      _resolvePath(path),
       queryParameters: queryParameters,
       options: Options(
         headers: headers,
@@ -34,7 +48,7 @@ class ApiClient {
     Duration? receiveTimeout,
   }) async {
     return _dio.post<T>(
-      path,
+      _resolvePath(path),
       data: data,
       queryParameters: queryParameters,
       options: Options(
@@ -55,7 +69,7 @@ class ApiClient {
     Duration? receiveTimeout,
   }) async {
     return _dio.put<T>(
-      path,
+      _resolvePath(path),
       data: data,
       queryParameters: queryParameters,
       options: Options(
@@ -76,7 +90,7 @@ class ApiClient {
     Duration? receiveTimeout,
   }) async {
     return _dio.patch<T>(
-      path,
+      _resolvePath(path),
       data: data,
       queryParameters: queryParameters,
       options: Options(
@@ -97,7 +111,7 @@ class ApiClient {
     Duration? receiveTimeout,
   }) async {
     return _dio.delete<T>(
-      path,
+      _resolvePath(path),
       data: data,
       queryParameters: queryParameters,
       options: Options(

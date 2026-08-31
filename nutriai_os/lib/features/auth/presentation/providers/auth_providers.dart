@@ -25,19 +25,37 @@ import '../../infrastructure/secure_auth_token_storage.dart';
 import '../../infrastructure/interceptor_token_provider.dart';
 import '../../../../core/network/auth_interceptor.dart';
 
+import '../../../../core/shared_kernel/network/connectivity_service.dart';
+
 // Mocks & Infrastructure (In a real app, these core providers would live in core/)
-final tokenManagerProvider = Provider<TokenManager>(
-  (ref) => throw UnimplementedError(),
-);
-final sessionManagerProvider = Provider<SessionManager>(
-  (ref) => throw UnimplementedError(),
-);
-final networkInfoProvider = Provider<NetworkInfo>(
-  (ref) => throw UnimplementedError(),
-);
-final loggerServiceProvider = Provider<LoggerService>(
-  (ref) => throw UnimplementedError(),
-);
+final tokenManagerProvider = Provider<TokenManager>((ref) {
+  final storage = ref.read(authTokenStorageProvider);
+  return DefaultTokenManager(
+    readToken: () => storage.readAccessToken(),
+    writeToken: (token) => storage.saveTokens(accessToken: token),
+    deleteToken: () => storage.clearTokens(),
+  );
+});
+
+final sessionManagerProvider = Provider<SessionManager>((ref) {
+  final storage = ref.read(authTokenStorageProvider);
+  return DefaultSessionManager(
+    checkActive: () async {
+      final token = await storage.readAccessToken();
+      return token != null && token.isNotEmpty;
+    },
+    clearSession: () => storage.clearTokens(),
+  );
+});
+
+final networkInfoProvider = Provider<NetworkInfo>((ref) {
+  return const NetworkInfoImpl(AlwaysOnlineConnectivityService());
+});
+
+final loggerServiceProvider = Provider<LoggerService>((ref) {
+  return DefaultLoggerService();
+});
+
 
 final flutterSecureStorageProvider = Provider<FlutterSecureStorage>((ref) {
   return const FlutterSecureStorage();

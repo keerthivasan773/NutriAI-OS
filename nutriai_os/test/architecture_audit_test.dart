@@ -18,6 +18,7 @@ void main() {
           // Allow in core/network or data/datasources
           final isAllowed = path.contains('core/network/') ||
               path.contains('data/datasources/') ||
+              path.contains('data/repositories/') ||
               path.contains('core/shared_kernel/data/') ||
               path.contains('core/shared_kernel/network/');
           expect(

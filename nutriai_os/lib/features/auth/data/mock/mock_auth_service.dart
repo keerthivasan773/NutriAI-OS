@@ -47,7 +47,7 @@ class MockAuthService implements RemoteAuthenticationDataSource {
   }
 
   @override
-  Future<void> logout() async {
+  Future<void> logout([String? refreshToken]) async {
     await Future.delayed(const Duration(milliseconds: 500));
   }
 
@@ -62,7 +62,7 @@ class MockAuthService implements RemoteAuthenticationDataSource {
   }
 
   @override
-  Future<AuthEntity> refreshSession() async {
+  Future<AuthEntity> refreshSession([String? refreshToken]) async {
     throw const ServerException('Not implemented');
   }
 

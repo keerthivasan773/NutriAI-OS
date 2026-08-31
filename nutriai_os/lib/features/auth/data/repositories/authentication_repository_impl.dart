@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import '../../../../core/shared_kernel/domain/either.dart';
 import '../../../../core/shared_kernel/domain/exceptions.dart';
 import '../../domain/entities/auth_entity.dart';
@@ -25,6 +26,74 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
   final NetworkInfo _networkInfo;
   final LoggerService _logger;
 
+  AppException _mapError(Object error, String defaultMessage) {
+    if (error is AppException) return error;
+
+    if (error is DioException) {
+      if (error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.sendTimeout ||
+          error.type == DioExceptionType.receiveTimeout) {
+        return const NetworkException('Connection timed out. Please try again.');
+      }
+
+      if (error.type == DioExceptionType.connectionError) {
+        return const NetworkException(
+          'Unable to connect to server. Please check your internet connection.',
+        );
+      }
+
+      final response = error.response;
+      if (response != null) {
+        final statusCode = response.statusCode;
+        final data = response.data;
+        String? backendMsg;
+
+        if (data is Map<String, dynamic>) {
+          if (data.containsKey('error') &&
+              data['error'] is Map<String, dynamic>) {
+            backendMsg = data['error']['message']?.toString();
+          } else if (data.containsKey('message')) {
+            final msg = data['message'];
+            if (msg is List && msg.isNotEmpty) {
+              backendMsg = msg.first.toString();
+            } else if (msg is String) {
+              backendMsg = msg;
+            }
+          }
+        }
+
+        switch (statusCode) {
+          case 400:
+            return ServerException(backendMsg ?? 'Invalid request details.');
+          case 401:
+            return InvalidCredentialsFailure(
+              backendMsg ?? 'Invalid email or password.',
+            );
+          case 409:
+            return backendMsg != null
+                ? ServerException(backendMsg)
+                : const EmailAlreadyInUseFailure();
+          case 429:
+            return ServerException(
+              backendMsg ?? 'Too many requests. Please try again later.',
+            );
+          case 500:
+          case 502:
+          case 503:
+          case 504:
+            return ServerException(
+              backendMsg ??
+                  'Server is temporarily unavailable. Please try again.',
+            );
+          default:
+            return ServerException(backendMsg ?? defaultMessage);
+        }
+      }
+    }
+
+    return ServerException(defaultMessage);
+  }
+
   @override
   Future<Either<AppException, AuthEntity>> login(
     String email,
@@ -42,7 +111,7 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
       return Right(entity);
     } catch (e) {
       _logger.e('[Auth] Authentication Failure: $e');
-      return const Left(InvalidCredentialsFailure());
+      return Left(_mapError(e, 'Login failed'));
     }
   }
 
@@ -59,26 +128,29 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
     try {
       _logger.i('[Auth] Registration Started');
       final entity = await _remoteDataSource.register(email, password, name);
-      await _localDataSource.saveSession(entity.session!);
       _logger.i('[Auth] Registration Success');
       return Right(entity);
     } catch (e) {
       _logger.e('[Auth] Registration Failure: $e');
-      if (e is AppException) {
-        return Left(e);
-      }
-      return const Left(ServerException('Registration failed'));
+      return Left(_mapError(e, 'Registration failed'));
     }
   }
 
   @override
   Future<Either<AppException, void>> logout() async {
     try {
+      final session = await _localDataSource.getSession();
+      final refreshToken = session?.refreshToken;
       await _localDataSource.clearSession();
-      await _remoteDataSource.logout();
+      if (refreshToken != null) {
+        await _remoteDataSource.logout(refreshToken);
+      } else {
+        await _remoteDataSource.logout();
+      }
       return const Right(null);
     } catch (e) {
-      return Left(ServerException(e.toString()));
+      await _localDataSource.clearSession();
+      return const Right(null);
     }
   }
 
@@ -90,15 +162,16 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
 
     try {
       _logger.i('[Auth] Refreshing Session');
-      final entity = await _remoteDataSource.refreshSession();
+      final session = await _localDataSource.getSession();
+      final refreshToken = session?.refreshToken;
+      final entity = await _remoteDataSource.refreshSession(refreshToken);
       await _localDataSource.saveSession(entity.session!);
       _logger.i('[Auth] Refresh Success');
       return Right(entity);
     } catch (e) {
       _logger.e('[Auth] Refresh Failure: $e');
-      // If refresh fails, clear the session locally as well
       await _localDataSource.clearSession();
-      return const Left(TokenExpiredFailure());
+      return Left(_mapError(e, 'Session expired. Please log in again.'));
     }
   }
 

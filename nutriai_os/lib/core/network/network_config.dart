@@ -66,12 +66,12 @@ class NetworkConfig {
   /// Global timeout for connection.
   static const int connectTimeoutMs = int.fromEnvironment(
     'API_CONNECT_TIMEOUT_MS',
-    defaultValue: 30000,
+    defaultValue: 60000,
   );
 
   /// Global timeout for receiving data.
   static const int receiveTimeoutMs = int.fromEnvironment(
     'API_RECEIVE_TIMEOUT_MS',
-    defaultValue: 30000,
+    defaultValue: 60000,
   );
 }

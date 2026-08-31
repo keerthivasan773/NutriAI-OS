@@ -12,6 +12,8 @@ class AuthMapper {
       id: UniqueId.fromUniqueString(dto.userId),
       email: dto.email,
       displayName: dto.name,
+      isEmailVerified: true,
+      isProfileCompleted: true,
     );
 
     final session = SessionEntity(

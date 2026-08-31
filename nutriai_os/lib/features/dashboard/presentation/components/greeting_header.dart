@@ -35,6 +35,9 @@ class GreetingHeader extends StatelessWidget {
             backgroundImage: viewModel.avatarUrl.isNotEmpty
                 ? NetworkImage(viewModel.avatarUrl)
                 : null,
+            onBackgroundImageError: viewModel.avatarUrl.isNotEmpty
+                ? (_, __) {}
+                : null,
             child:
                 viewModel.avatarUrl.isEmpty ? const Icon(Icons.person) : null,
           ),
