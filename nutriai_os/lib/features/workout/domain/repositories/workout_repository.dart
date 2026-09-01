@@ -1,12 +1,11 @@
 import 'package:fpdart/fpdart.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/shared_kernel/domain/exceptions.dart';
-import '../entities/workout_entity.dart';
 import '../entities/workout_session_entity.dart';
 import '../entities/workout_goal_entity.dart';
 
 abstract class WorkoutRepository {
-  Future<Either<AppException, WorkoutEntity>> fetchDailyWorkout(
+  Future<Either<AppException, WorkoutSessionEntity>> fetchDailyWorkout(
     DateTime date, {
     bool forceRefresh = false,
   });

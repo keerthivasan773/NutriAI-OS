@@ -33,7 +33,7 @@ void main() {
       when(
         () => mockApiClient.get<Map<String, dynamic>>(
           '/workouts/daily',
-          queryParameters: {'date': tDate.toIso8601String()},
+          queryParameters: {'date': '2023-10-10'},
         ),
       ).thenAnswer(
         (_) async => Response(

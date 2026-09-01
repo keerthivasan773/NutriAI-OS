@@ -147,5 +147,38 @@ void main() {
       final dto = PersonalRecordDTO.fromJson(json);
       expect(dto.toJson(), json);
     });
+
+    test('WorkoutSessionDTO unrolls data envelope safely', () {
+      final json = {
+        'data': {
+          'id': 'session-env-1',
+          'workoutId': 'w-env-1',
+          'workoutName': 'Arm Day',
+          'date': '2026-09-01',
+          'duration': 45,
+          'caloriesBurned': 250.0,
+          'exercises': [],
+        },
+      };
+      final dto = WorkoutSessionDTO.fromJson(json);
+      expect(dto.id, 'session-env-1');
+      expect(dto.workoutName, 'Arm Day');
+    });
+
+    test('WorkoutGoalDTO unrolls data envelope safely', () {
+      final json = {
+        'data': {
+          'id': 'g-env-1',
+          'title': 'Weekly Target',
+          'targetValue': 5.0,
+          'currentValue': 2.0,
+          'unit': 'days',
+        },
+      };
+      final dto = WorkoutGoalDTO.fromJson(json);
+      expect(dto.id, 'g-env-1');
+      expect(dto.title, 'Weekly Target');
+      expect(dto.targetValue, 5.0);
+    });
   });
 }

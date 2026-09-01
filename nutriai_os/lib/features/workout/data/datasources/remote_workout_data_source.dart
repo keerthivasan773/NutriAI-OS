@@ -26,9 +26,11 @@ class RemoteWorkoutDataSourceImpl implements RemoteWorkoutDataSource {
 
   @override
   Future<WorkoutSessionDTO> fetchDailyWorkout(DateTime date) async {
+    final formattedDate =
+        '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
     final response = await _apiClient.get<Map<String, dynamic>>(
       _dailyEndpoint,
-      queryParameters: {'date': date.toIso8601String()},
+      queryParameters: {'date': formattedDate},
     );
     return WorkoutSessionDTO.fromJson(response.data!);
   }

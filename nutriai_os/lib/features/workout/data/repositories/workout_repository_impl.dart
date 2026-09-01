@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/shared_kernel/domain/exceptions.dart';
 import '../../domain/repositories/workout_repository.dart';
 import '../../domain/entities/workout_session_entity.dart';
-import '../../domain/entities/workout_entity.dart';
 import '../../domain/entities/workout_goal_entity.dart';
 import '../datasources/remote_workout_data_source.dart';
 import '../datasources/local_workout_data_source.dart';
@@ -15,22 +14,26 @@ class WorkoutRepositoryImpl implements WorkoutRepository {
   final LocalWorkoutDataSource _local;
 
   @override
-  Future<Either<AppException, WorkoutEntity>> fetchDailyWorkout(
+  Future<Either<AppException, WorkoutSessionEntity>> fetchDailyWorkout(
     DateTime date, {
     bool forceRefresh = false,
   }) async {
     try {
       if (!forceRefresh) {
         final cached = await _local.fetchDailyWorkout(date);
-        if (cached != null) return right(WorkoutMapper.toWorkoutEntity(cached));
+        if (cached != null) return right(WorkoutMapper.toEntity(cached));
       }
 
       final dto = await _remote.fetchDailyWorkout(date);
       await _local.saveDailyWorkout(date, dto);
-      return right(WorkoutMapper.toWorkoutEntity(dto));
+      return right(WorkoutMapper.toEntity(dto));
+    } on AppException catch (e) {
+      final cached = await _local.fetchDailyWorkout(date);
+      if (cached != null) return right(WorkoutMapper.toEntity(cached));
+      return left(e);
     } catch (e) {
       final cached = await _local.fetchDailyWorkout(date);
-      if (cached != null) return right(WorkoutMapper.toWorkoutEntity(cached));
+      if (cached != null) return right(WorkoutMapper.toEntity(cached));
       return left(ServerException(e.toString()));
     }
   }

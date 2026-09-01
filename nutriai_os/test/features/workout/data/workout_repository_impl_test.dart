@@ -5,7 +5,6 @@ import 'package:nutriai_os/features/workout/data/datasources/local_workout_data_
 import 'package:nutriai_os/features/workout/data/repositories/workout_repository_impl.dart';
 import 'package:nutriai_os/features/workout/data/dtos/workout_session_dto.dart';
 import 'package:nutriai_os/features/workout/domain/entities/workout_session_entity.dart';
-import 'package:nutriai_os/features/workout/domain/entities/workout_entity.dart';
 import 'package:nutriai_os/core/shared_kernel/domain/exceptions.dart';
 import 'package:flutter/material.dart';
 
@@ -34,7 +33,7 @@ void main() {
 
   group('WorkoutRepositoryImpl Tests', () {
     final tDate = DateTime(2023, 10, 10);
-    final tSessionDto = WorkoutSessionDTO(
+    const tSessionDto = WorkoutSessionDTO(
       id: 'session1',
       workoutId: 'w1',
       workoutName: 'Chest Day',
@@ -44,7 +43,7 @@ void main() {
       exercises: [],
     );
 
-    test('fetchDailyWorkout returns WorkoutEntity on success', () async {
+    test('fetchDailyWorkout returns WorkoutSessionEntity on success', () async {
       when(() => mockLocal.fetchDailyWorkout(tDate))
           .thenAnswer((_) async => null);
       when(() => mockRemote.fetchDailyWorkout(tDate))
@@ -57,10 +56,27 @@ void main() {
       result.fold(
         (l) => fail('Should be right'),
         (r) {
-          expect(r, isA<WorkoutEntity>());
-          expect(r.id, 'w1');
-          expect(r.name, 'Chest Day');
+          expect(r, isA<WorkoutSessionEntity>());
+          expect(r.id, 'session1');
+          expect(r.workoutName, 'Chest Day');
         },
+      );
+    });
+
+    test('fetchDailyWorkout returns Left(ServerException) with 404 code when not found', () async {
+      when(() => mockLocal.fetchDailyWorkout(tDate))
+          .thenAnswer((_) async => null);
+      when(() => mockRemote.fetchDailyWorkout(tDate))
+          .thenThrow(const ServerException('No workout session found for this date', code: '404'));
+
+      final result = await repository.fetchDailyWorkout(tDate);
+      expect(result.isLeft(), true);
+      result.fold(
+        (l) {
+          expect(l, isA<ServerException>());
+          expect((l as ServerException).code, '404');
+        },
+        (r) => fail('Should be left'),
       );
     });
 
@@ -68,12 +84,12 @@ void main() {
       when(() => mockLocal.fetchDailyWorkout(tDate))
           .thenAnswer((_) async => null);
       when(() => mockRemote.fetchDailyWorkout(tDate))
-          .thenThrow(const ServerException('Network Error'));
+          .thenThrow(const NetworkException('No connection'));
 
       final result = await repository.fetchDailyWorkout(tDate);
       expect(result.isLeft(), true);
       result.fold(
-        (l) => expect(l, isA<ServerException>()),
+        (l) => expect(l, isA<NetworkException>()),
         (r) => fail('Should be left'),
       );
     });

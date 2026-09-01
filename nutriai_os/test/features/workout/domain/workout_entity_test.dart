@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nutriai_os/features/workout/domain/entities/exercise_set_entity.dart';
 import 'package:nutriai_os/features/workout/domain/entities/exercise_entity.dart';
 import 'package:nutriai_os/features/workout/domain/entities/workout_session_entity.dart';
+import 'package:nutriai_os/features/workout/domain/entities/workout_goal_entity.dart';
 
 void main() {
   test(
@@ -62,4 +63,22 @@ void main() {
       expect(w1, w2);
     },
   );
+
+  test('WorkoutGoalEntity supports value equality', () {
+    const g1 = WorkoutGoalEntity(
+      id: 'g1',
+      title: 'Workouts',
+      targetValue: 4,
+      currentValue: 3,
+      unit: 'sessions',
+    );
+    const g2 = WorkoutGoalEntity(
+      id: 'g1',
+      title: 'Workouts',
+      targetValue: 4,
+      currentValue: 3,
+      unit: 'sessions',
+    );
+    expect(g1, equals(g2));
+  });
 }

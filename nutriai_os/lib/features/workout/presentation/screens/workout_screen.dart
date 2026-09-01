@@ -6,8 +6,7 @@ import '../../../../core/design_system/widgets/empty_state.dart';
 import '../../../../core/design_system/widgets/error_state.dart';
 import '../../../../core/design_system/tokens/app_spacing.dart';
 import '../../../../core/design_system/tokens/app_breakpoints.dart';
-import '../models/personal_record_dummy_data.dart';
-import '../models/workout_summary_dummy_data.dart';
+import '../models/workout_session_view_model.dart';
 import '../components/workout_header.dart';
 import '../components/workout_overview.dart';
 import '../components/workout_quick_actions.dart';
@@ -29,9 +28,40 @@ class WorkoutScreen extends ConsumerWidget {
         child: state.when(
           initial: () => const WorkoutSkeleton(),
           loading: () => const WorkoutSkeleton(),
-          empty: () => const EmptyState(message: 'No workouts found'),
-          error: (e) =>
-              const ErrorState(errorMessage: 'Failed to load workouts'),
+          empty: () => RefreshIndicator(
+            onRefresh: () =>
+                ref.read(workoutControllerProvider.notifier).refresh(),
+            child: const CustomScrollView(
+              physics: AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverFillRemaining(
+                  child: Center(
+                    child: EmptyState(
+                      message: 'No workout scheduled for today',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          error: (e) => RefreshIndicator(
+            onRefresh: () =>
+                ref.read(workoutControllerProvider.notifier).refresh(),
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverFillRemaining(
+                  child: Center(
+                    child: ErrorState(
+                      errorMessage: e.message,
+                      onRetry: () =>
+                          ref.read(workoutControllerProvider.notifier).load(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           loaded: (session) => _buildScrollableContent(context, session, ref),
           refreshing: (session) =>
               _buildScrollableContent(context, session, ref),
@@ -42,7 +72,7 @@ class WorkoutScreen extends ConsumerWidget {
 
   Widget _buildScrollableContent(
     BuildContext context,
-    var session,
+    WorkoutSessionViewModel session,
     WidgetRef ref,
   ) {
     return LayoutBuilder(
@@ -59,9 +89,8 @@ class WorkoutScreen extends ConsumerWidget {
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: contentWidth),
             child: RefreshIndicator(
-              onRefresh: () => ref
-                  .read(workoutControllerProvider.notifier)
-                  .refresh('session1'),
+              onRefresh: () =>
+                  ref.read(workoutControllerProvider.notifier).refresh(),
               child: CustomScrollView(
                 slivers: [
                   SliverPadding(
@@ -77,28 +106,34 @@ class WorkoutScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildPhoneLayout(var session) {
+  Widget _buildPhoneLayout(WorkoutSessionViewModel session) {
     return SliverList(
       delegate: SliverChildListDelegate([
-        const WorkoutHeader(),
+        WorkoutHeader(
+          userName: session.userName,
+          workoutFocus: session.workoutName,
+        ),
         const SizedBox(height: AppSpacing.xl),
-        const WorkoutOverview(),
+        WorkoutOverview(
+          session: session,
+          goal: session.goal,
+        ),
         const SizedBox(height: AppSpacing.xl),
         const WorkoutQuickActions(),
         const SizedBox(height: AppSpacing.xl),
         ActiveWorkoutCard(data: session),
         const SizedBox(height: AppSpacing.xl),
-        const WorkoutProgressCard(),
+        WorkoutProgressCard(goal: session.goal),
         const SizedBox(height: AppSpacing.xl),
-        PersonalRecordCard(records: PersonalRecordDummyData.records),
+        const PersonalRecordCard(records: []),
         const SizedBox(height: AppSpacing.xl),
-        const WorkoutSummaryCard(data: WorkoutSummaryDummyData.summary),
+        const WorkoutSummaryCard(data: null),
         const SizedBox(height: AppSpacing.xxl),
       ]),
     );
   }
 
-  Widget _buildTabletLayout(var session) {
+  Widget _buildTabletLayout(WorkoutSessionViewModel session) {
     return SliverToBoxAdapter(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -108,9 +143,15 @@ class WorkoutScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const WorkoutHeader(),
+                WorkoutHeader(
+                  userName: session.userName,
+                  workoutFocus: session.workoutName,
+                ),
                 const SizedBox(height: AppSpacing.xl),
-                const WorkoutOverview(),
+                WorkoutOverview(
+                  session: session,
+                  goal: session.goal,
+                ),
                 const SizedBox(height: AppSpacing.xl),
                 const WorkoutQuickActions(),
                 const SizedBox(height: AppSpacing.xl),
@@ -123,11 +164,11 @@ class WorkoutScreen extends ConsumerWidget {
             flex: 4,
             child: Column(
               children: [
-                const WorkoutProgressCard(),
+                WorkoutProgressCard(goal: session.goal),
                 const SizedBox(height: AppSpacing.xl),
-                PersonalRecordCard(records: PersonalRecordDummyData.records),
+                const PersonalRecordCard(records: []),
                 const SizedBox(height: AppSpacing.xl),
-                const WorkoutSummaryCard(data: WorkoutSummaryDummyData.summary),
+                const WorkoutSummaryCard(data: null),
               ],
             ),
           ),

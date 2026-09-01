@@ -2,12 +2,21 @@ import 'package:flutter/material.dart';
 import '../../../../core/design_system/tokens/app_spacing.dart';
 import '../constants/workout_dimensions.dart';
 import '../constants/workout_strings.dart';
+import '../models/workout_goal_view_model.dart';
 
 class WorkoutProgressCard extends StatelessWidget {
-  const WorkoutProgressCard({super.key});
+  const WorkoutProgressCard({
+    super.key,
+    this.goal,
+  });
+
+  final WorkoutGoalViewModel? goal;
 
   @override
   Widget build(BuildContext context) {
+    final double safeProgress = goal?.progress ?? 0.0;
+    final String label = goal?.label ?? 'No active workout goals';
+
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
@@ -22,10 +31,10 @@ class WorkoutProgressCard extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: AppSpacing.md),
-          const LinearProgressIndicator(value: 0.75),
+          LinearProgressIndicator(value: safeProgress),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            '75% of Weekly Goal',
+            label,
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],

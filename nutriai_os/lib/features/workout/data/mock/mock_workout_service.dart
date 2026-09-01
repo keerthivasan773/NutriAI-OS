@@ -75,7 +75,7 @@ class MockWorkoutService {
     await Future.delayed(Duration(milliseconds: latencyMs));
     if (shouldFail) throw Exception('Failed to load goals');
     if (isEmpty) return [];
-    return [
+    return const [
       WorkoutGoalDTO(
         id: 'g1',
         title: 'Volume',

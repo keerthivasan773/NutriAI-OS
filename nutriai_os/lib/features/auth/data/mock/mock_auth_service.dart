@@ -1,5 +1,6 @@
 import '../../domain/entities/auth_entity.dart';
 import '../../domain/entities/user_entity.dart';
+import '../../domain/entities/session_entity.dart';
 import '../../../../core/shared_kernel/domain/unique_id.dart';
 import '../../../../core/shared_kernel/domain/exceptions.dart';
 import '../datasources/remote_authentication_data_source.dart';
@@ -22,6 +23,11 @@ class MockAuthService implements RemoteAuthenticationDataSource {
         isEmailVerified: true,
         isProfileCompleted: true,
       ),
+      session: SessionEntity(
+        accessToken: 'mock_access_token',
+        refreshToken: 'mock_refresh_token',
+        expiresAt: DateTime.now().add(const Duration(days: 30)),
+      ),
     );
   }
 
@@ -42,6 +48,11 @@ class MockAuthService implements RemoteAuthenticationDataSource {
         displayName: name,
         isEmailVerified: false,
         isProfileCompleted: false,
+      ),
+      session: SessionEntity(
+        accessToken: 'mock_access_token',
+        refreshToken: 'mock_refresh_token',
+        expiresAt: DateTime.now().add(const Duration(days: 30)),
       ),
     );
   }

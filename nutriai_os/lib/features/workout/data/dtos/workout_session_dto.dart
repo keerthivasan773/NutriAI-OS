@@ -1,7 +1,7 @@
 import 'exercise_dto.dart';
 
 class WorkoutSessionDTO {
-  WorkoutSessionDTO({
+  const WorkoutSessionDTO({
     required this.id,
     required this.workoutId,
     required this.workoutName,
@@ -12,19 +12,39 @@ class WorkoutSessionDTO {
     required this.exercises,
   });
 
-  factory WorkoutSessionDTO.fromJson(Map<String, dynamic> json) =>
-      WorkoutSessionDTO(
-        id: json['id'] as String,
-        workoutId: json['workoutId'] as String,
-        workoutName: json['workoutName'] as String,
-        date: json['date'] as String,
-        duration: json['duration'] as int,
-        caloriesBurned: (json['caloriesBurned'] as num).toDouble(),
-        notes: json['notes'] as String?,
-        exercises: (json['exercises'] as List<dynamic>)
-            .map((e) => ExerciseDTO.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
+  factory WorkoutSessionDTO.fromJson(Map<String, dynamic> json) {
+    final data = json['data'] is Map<String, dynamic>
+        ? json['data'] as Map<String, dynamic>
+        : json;
+
+    final rawExercises = data['exercises'];
+    final exercisesList = rawExercises is List
+        ? rawExercises
+            .whereType<Map<String, dynamic>>()
+            .map(ExerciseDTO.fromJson)
+            .toList()
+        : const <ExerciseDTO>[];
+
+    return WorkoutSessionDTO(
+      id: (data['id'] as String?) ?? '',
+      workoutId: (data['workoutId'] as String?) ??
+          (data['workout_id'] as String?) ??
+          (data['id'] as String?) ??
+          '',
+      workoutName: (data['workoutName'] as String?) ??
+          (data['workout_name'] as String?) ??
+          (data['name'] as String?) ??
+          '',
+      date: (data['date'] as String?) ?? '',
+      duration: (data['duration'] as num?)?.toInt() ?? 0,
+      caloriesBurned: (data['caloriesBurned'] as num?)?.toDouble() ??
+          (data['calories_burned'] as num?)?.toDouble() ??
+          0.0,
+      notes: data['notes'] as String?,
+      exercises: exercisesList,
+    );
+  }
+
   final String id;
   final String workoutId;
   final String workoutName;

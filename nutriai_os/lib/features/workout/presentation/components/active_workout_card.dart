@@ -29,7 +29,10 @@ class ActiveWorkoutCard extends StatelessWidget {
                       color: Theme.of(context).colorScheme.primary,
                     ),
               ),
-              Text(' min', style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                '${data.duration.inMinutes} min',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ],
           ),
           const SizedBox(height: AppSpacing.xs),

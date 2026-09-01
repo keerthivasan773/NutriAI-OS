@@ -5,8 +5,8 @@ import '../constants/workout_strings.dart';
 import '../models/workout_summary_view_model.dart';
 
 class WorkoutSummaryCard extends StatelessWidget {
-  const WorkoutSummaryCard({super.key, required this.data});
-  final WorkoutSummaryViewModel data;
+  const WorkoutSummaryCard({super.key, this.data});
+  final WorkoutSummaryViewModel? data;
 
   @override
   Widget build(BuildContext context) {
@@ -24,15 +24,30 @@ class WorkoutSummaryCard extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: AppSpacing.md),
-          Text('Workouts: ', style: Theme.of(context).textTheme.bodyMedium),
-          Text(
-            'Avg Duration:  min',
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          Text(
-            'Weekly Volume:  kg',
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
+          if (data == null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+              child: Text(
+                'Workout summary unavailable',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+            )
+          else ...[
+            Text(
+              'Workouts: ${data!.workoutsCompleted}',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            Text(
+              'Avg Duration: ${data!.averageDuration} min',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            Text(
+              'Weekly Volume: ${data!.weeklyVolume.toInt()} kg',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ],
         ],
       ),
     );
