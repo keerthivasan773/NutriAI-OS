@@ -106,7 +106,7 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
     try {
       _logger.i('[Auth] Authentication Started');
       final entity = await _remoteDataSource.login(email, password);
-      await _localDataSource.saveSession(entity.session!);
+      await _localDataSource.saveSession(entity.session!, user: entity.user);
       _logger.i('[Auth] Authentication Success');
       return Right(entity);
     } catch (e) {
@@ -162,12 +162,20 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
 
     try {
       _logger.i('[Auth] Refreshing Session');
+      final existingUser = await _localDataSource.getUser();
       final session = await _localDataSource.getSession();
       final refreshToken = session?.refreshToken;
       final entity = await _remoteDataSource.refreshSession(refreshToken);
-      await _localDataSource.saveSession(entity.session!);
+      final updatedUser = entity.user ?? existingUser;
+      await _localDataSource.saveSession(entity.session!, user: updatedUser);
       _logger.i('[Auth] Refresh Success');
-      return Right(entity);
+      return Right(
+        AuthEntity(
+          status: AuthStatus.authenticated,
+          session: entity.session,
+          user: updatedUser,
+        ),
+      );
     } catch (e) {
       _logger.e('[Auth] Refresh Failure: $e');
       await _localDataSource.clearSession();
@@ -192,11 +200,11 @@ class AuthenticationRepositoryImpl implements AuthenticationRepository {
       return refreshSession();
     }
 
-    // Since we don't have a /me endpoint in M2 provisional, we reconstruct AuthEntity from session.
-    // In M3/M4, we will fetch user profile.
+    final user = await _localDataSource.getUser();
     final entity = AuthEntity(
       status: AuthStatus.authenticated,
       session: session,
+      user: user,
     );
     return Right(entity);
   }

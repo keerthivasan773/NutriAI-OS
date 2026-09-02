@@ -11,6 +11,7 @@ import 'package:nutriai_os/features/auth/data/mappers/auth_mapper.dart';
 import 'package:nutriai_os/features/auth/data/repositories/authentication_repository_impl.dart';
 import 'package:nutriai_os/features/auth/domain/entities/auth_entity.dart';
 import 'package:nutriai_os/features/auth/domain/entities/session_entity.dart';
+import 'package:nutriai_os/features/auth/domain/entities/user_entity.dart';
 import 'package:nutriai_os/features/auth/domain/value_objects/auth_status.dart';
 import 'package:nutriai_os/features/auth/domain/failures/auth_failures.dart';
 
@@ -56,18 +57,26 @@ class MockRemoteAuthDataSource implements RemoteAuthenticationDataSource {
 
 class MockLocalAuthDataSource implements LocalAuthenticationDataSource {
   SessionEntity? savedSession;
+  UserEntity? savedUser;
 
   @override
-  Future<void> saveSession(SessionEntity session) async {
+  Future<void> saveSession(SessionEntity session, {UserEntity? user}) async {
     savedSession = session;
+    if (user != null) {
+      savedUser = user;
+    }
   }
 
   @override
   Future<SessionEntity?> getSession() async => savedSession;
 
   @override
+  Future<UserEntity?> getUser() async => savedUser;
+
+  @override
   Future<void> clearSession() async {
     savedSession = null;
+    savedUser = null;
   }
 }
 

@@ -13,4 +13,20 @@ abstract class AuthTokenStorage {
 
   /// Clears all stored tokens.
   Future<void> clearTokens();
+
+  /// Saves user metadata to storage for cold-start identity restoration.
+  Future<void> saveUserMetadata({
+    required String userId,
+    required String email,
+    String? displayName,
+    bool isEmailVerified = true,
+    bool isProfileCompleted = true,
+  });
+
+  /// Reads stored user metadata.
+  Future<Map<String, dynamic>?> readUserMetadata();
+
+  /// Clears stored user metadata.
+  Future<void> clearUserMetadata();
 }
+
