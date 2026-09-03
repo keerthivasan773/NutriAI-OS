@@ -175,5 +175,75 @@ void main() {
       expect(vm.water.goalLiters, 2.5);
       expect(vm.water.recentLogText, 'Recent: 500ml at 10:00 AM');
     });
+
+    test('NutritionViewModelMapper converts 1000ml and 2500ml water to 1.0L and 2.5L', () {
+      final dailyEntity = DailyNutritionEntity(
+        date: DateTime(2026, 9, 3),
+        summary: const NutritionSummaryEntity(
+          totalCalories: 0,
+          totalProtein: 0,
+          totalCarbs: 0,
+          totalFat: 0,
+        ),
+        goals: const NutritionGoalEntity(
+          calories: 2000,
+          protein: 150,
+          carbohydrates: 250,
+          fat: 70,
+          fiber: 30,
+          sugar: 50,
+          sodium: 2300,
+          water: 2500,
+        ),
+        meals: const [],
+        waterLogs: [
+          WaterEntity(
+            amount: 1000,
+            unit: 'ml',
+            timestamp: DateTime(2026, 9, 3, 10, 0),
+          ),
+          WaterEntity(
+            amount: 1500,
+            unit: 'ml',
+            timestamp: DateTime(2026, 9, 3, 14, 0),
+          ),
+        ],
+      );
+
+      final vm = NutritionViewModelMapper.toViewModel(dailyEntity);
+
+      expect(vm.water.consumedLiters, 2.5); // 1000ml + 1500ml = 2.5L
+      expect(vm.water.goalLiters, 2.5);
+      expect(vm.water.recentLogText, 'Recent: 1500ml at 2:00 PM');
+    });
+
+    test('NutritionViewModelMapper handles empty water logs with honest fallback text', () {
+      final dailyEntity = DailyNutritionEntity(
+        date: DateTime(2026, 9, 3),
+        summary: const NutritionSummaryEntity(
+          totalCalories: 0,
+          totalProtein: 0,
+          totalCarbs: 0,
+          totalFat: 0,
+        ),
+        goals: const NutritionGoalEntity(
+          calories: 2000,
+          protein: 150,
+          carbohydrates: 250,
+          fat: 70,
+          fiber: 30,
+          sugar: 50,
+          sodium: 2300,
+          water: 2500,
+        ),
+        meals: const [],
+        waterLogs: const [],
+      );
+
+      final vm = NutritionViewModelMapper.toViewModel(dailyEntity);
+
+      expect(vm.water.consumedLiters, 0.0);
+      expect(vm.water.recentLogText, 'No water logged today');
+    });
   });
 }

@@ -89,4 +89,33 @@ void main() {
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
   });
+
+  testWidgets('NutritionScreen responsive layout on 360dp phone width', (tester) async {
+    tester.view.physicalSize = const Size(360, 800); // 360dp phone
+    tester.view.devicePixelRatio = 1.0;
+
+    await tester.pumpWidget(createWidgetUnderTest());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Protein'), findsOneWidget);
+    expect(find.text('Carbs'), findsOneWidget);
+    expect(find.text('Fat'), findsOneWidget);
+
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
+
+  testWidgets('NutritionScreen responsive layout on 600dp tablet width', (tester) async {
+    tester.view.physicalSize = const Size(600, 1024); // 600dp tablet
+    tester.view.devicePixelRatio = 1.0;
+
+    await tester.pumpWidget(createWidgetUnderTest());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Protein'), findsOneWidget);
+    expect(find.text('Meal Timeline'), findsOneWidget);
+
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
 }

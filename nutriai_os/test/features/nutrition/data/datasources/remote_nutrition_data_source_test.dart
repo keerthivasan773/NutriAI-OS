@@ -124,5 +124,37 @@ void main() {
         ),
       ).called(1);
     });
+
+    test('date query parameters format as YYYY-MM-DD without UTC conversion', () async {
+      final lateNightDate = DateTime(2026, 9, 3, 23, 45, 0); // 11:45 PM local
+
+      when(
+        () => mockApiClient.get<Map<String, dynamic>>(
+          any(),
+          queryParameters: any(named: 'queryParameters'),
+        ),
+      ).thenAnswer(
+        (_) async => Response(
+          requestOptions: RequestOptions(path: ''),
+          data: {
+            'date': '2026-09-03',
+            'summary': {'totalCalories': 0.0, 'totalProtein': 0.0, 'totalCarbs': 0.0, 'totalFat': 0.0},
+            'goals': {'calories': 2000.0, 'protein': 150.0, 'carbohydrates': 200.0, 'fat': 65.0, 'fiber': 30.0, 'sugar': 50.0, 'sodium': 2300.0, 'water': 2500.0},
+            'meals': [],
+            'waterLogs': [],
+          },
+          statusCode: 200,
+        ),
+      );
+
+      await dataSource.fetchDailyNutrition(lateNightDate);
+
+      verify(
+        () => mockApiClient.get<Map<String, dynamic>>(
+          '/nutrition/daily',
+          queryParameters: {'date': '2026-09-03'},
+        ),
+      ).called(1);
+    });
   });
 }
