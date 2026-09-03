@@ -65,7 +65,7 @@ void main() {
       verify(
         () => mockApiClient.get<Map<String, dynamic>>(
           '/nutrition/daily',
-          queryParameters: {'date': tDateStr},
+          queryParameters: {'date': '2023-01-01'},
         ),
       ).called(1);
     });

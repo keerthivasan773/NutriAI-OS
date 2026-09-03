@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/design_system/tokens/app_spacing.dart';
 import '../../../../core/design_system/tokens/app_radius.dart';
 import '../models/water_view_model.dart';
+import '../providers/nutrition_providers.dart';
 import 'water_progress.dart';
 import 'water_glass_button.dart';
 import 'water_history.dart';
 
-class WaterTracker extends StatelessWidget {
+class WaterTracker extends ConsumerWidget {
   const WaterTracker({super.key, required this.water});
   final WaterViewModel water;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
@@ -33,9 +35,15 @@ class WaterTracker extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           Row(
             children: [
-              WaterGlassButton(onTap: () {}),
+              WaterGlassButton(
+                onTap: () {
+                  ref.read(nutritionControllerProvider.notifier).logWater();
+                },
+              ),
               const SizedBox(width: AppSpacing.md),
-              const Expanded(child: WaterHistory()),
+              Expanded(
+                child: WaterHistory(recentLogText: water.recentLogText),
+              ),
             ],
           ),
         ],

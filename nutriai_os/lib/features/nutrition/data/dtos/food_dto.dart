@@ -11,11 +11,12 @@ class FoodDTO {
   });
 
   factory FoodDTO.fromJson(Map<String, dynamic> json) => FoodDTO(
-        id: json['id'] as String,
+        id: (json['id'] as String?) ?? '',
         name: json['name'] as String,
         calories: (json['calories'] as num).toDouble(),
         protein: (json['protein'] as num).toDouble(),
-        carbohydrates: (json['carbohydrates'] as num).toDouble(),
+        carbohydrates:
+            ((json['carbohydrates'] ?? json['carbs']) as num).toDouble(),
         fat: (json['fat'] as num).toDouble(),
         servingSize: (json['servingSize'] as num).toDouble(),
         servingUnit: json['servingUnit'] as String,
@@ -34,7 +35,7 @@ class FoodDTO {
         'name': name,
         'calories': calories,
         'protein': protein,
-        'carbohydrates': carbohydrates,
+        'carbs': carbohydrates,
         'fat': fat,
         'servingSize': servingSize,
         'servingUnit': servingUnit,

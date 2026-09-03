@@ -5,6 +5,9 @@ import '../../application/usecases/log_water_usecase.dart';
 import '../mappers/nutrition_view_model_mapper.dart';
 import 'nutrition_state.dart';
 
+import '../../domain/entities/meal_entity.dart';
+import '../../domain/entities/water_entity.dart';
+
 class NutritionController extends StateNotifier<NutritionState> {
   NutritionController({
     required this.fetchDailyNutritionUseCase,
@@ -20,16 +23,14 @@ class NutritionController extends StateNotifier<NutritionState> {
     final result = await fetchDailyNutritionUseCase.execute(date);
 
     bool hasCache = false;
-    state = result.fold((exception) => NutritionState.error(exception), (
-      entity,
-    ) {
-      hasCache = true;
-      if (entity.meals.isEmpty && entity.waterLogs.isEmpty) {
-        return const NutritionState.empty();
-      }
-      final viewModel = NutritionViewModelMapper.toViewModel(entity);
-      return NutritionState.loaded(viewModel);
-    });
+    state = result.fold(
+      (exception) => NutritionState.error(exception),
+      (entity) {
+        hasCache = true;
+        final viewModel = NutritionViewModelMapper.toViewModel(entity);
+        return NutritionState.loaded(viewModel);
+      },
+    );
 
     if (hasCache) {
       // Trigger background refresh which uses forceRefresh
@@ -47,14 +48,45 @@ class NutritionController extends StateNotifier<NutritionState> {
       date,
       forceRefresh: true,
     );
-    state = result.fold((exception) => NutritionState.error(exception), (
-      entity,
-    ) {
-      if (entity.meals.isEmpty && entity.waterLogs.isEmpty) {
-        return const NutritionState.empty();
-      }
-      final viewModel = NutritionViewModelMapper.toViewModel(entity);
-      return NutritionState.loaded(viewModel);
-    });
+    state = result.fold(
+      (exception) => NutritionState.error(exception),
+      (entity) {
+        final viewModel = NutritionViewModelMapper.toViewModel(entity);
+        return NutritionState.loaded(viewModel);
+      },
+    );
+  }
+
+  Future<bool> logWater({
+    double amount = 250.0,
+    String unit = 'ml',
+    DateTime? date,
+  }) async {
+    final targetDate = date ?? DateTime.now();
+    final waterEntity = WaterEntity(
+      amount: amount,
+      unit: unit,
+      timestamp: DateTime.now(),
+    );
+
+    final result = await logWaterUseCase.execute(waterEntity);
+    return result.fold(
+      (exception) => false,
+      (_) {
+        refresh(targetDate);
+        return true;
+      },
+    );
+  }
+
+  Future<bool> logMeal(MealEntity meal) async {
+    final result = await logMealUseCase.execute(meal);
+    return result.fold(
+      (exception) => false,
+      (_) {
+        refresh(meal.timestamp);
+        return true;
+      },
+    );
   }
 }

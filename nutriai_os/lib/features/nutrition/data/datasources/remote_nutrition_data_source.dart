@@ -21,11 +21,18 @@ class RemoteNutritionDataSourceImpl implements RemoteNutritionDataSource {
   static const String _mealsEndpoint = '/nutrition/meals';
   static const String _waterEndpoint = '/nutrition/water';
 
+  String _formatDate(DateTime date) {
+    final y = date.year.toString().padLeft(4, '0');
+    final m = date.month.toString().padLeft(2, '0');
+    final d = date.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
   @override
   Future<DailyNutritionDTO> fetchDailyNutrition(DateTime date) async {
     final response = await _apiClient.get<Map<String, dynamic>>(
       _dailyEndpoint,
-      queryParameters: {'date': date.toIso8601String()},
+      queryParameters: {'date': _formatDate(date)},
     );
     return DailyNutritionDTO.fromJson(response.data!);
   }
@@ -34,7 +41,7 @@ class RemoteNutritionDataSourceImpl implements RemoteNutritionDataSource {
   Future<List<MealDTO>> fetchMeals(DateTime date) async {
     final response = await _apiClient.get<List<dynamic>>(
       _mealsEndpoint,
-      queryParameters: {'date': date.toIso8601String()},
+      queryParameters: {'date': _formatDate(date)},
     );
     return response.data!
         .map((e) => MealDTO.fromJson(e as Map<String, dynamic>))
@@ -45,7 +52,7 @@ class RemoteNutritionDataSourceImpl implements RemoteNutritionDataSource {
   Future<List<WaterDTO>> fetchWater(DateTime date) async {
     final response = await _apiClient.get<List<dynamic>>(
       _waterEndpoint,
-      queryParameters: {'date': date.toIso8601String()},
+      queryParameters: {'date': _formatDate(date)},
     );
     return response.data!
         .map((e) => WaterDTO.fromJson(e as Map<String, dynamic>))

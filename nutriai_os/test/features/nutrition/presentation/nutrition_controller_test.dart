@@ -56,7 +56,7 @@ void main() {
   );
 
   test(
-    'load() transitions from Loading to Empty when no data is present',
+    'load() transitions from Loading to Loaded when data is present',
     () async {
       when(
         () => fetchUseCase.execute(
@@ -71,25 +71,34 @@ void main() {
       expect(controller.state, const NutritionState.loading());
 
       await loadFuture;
-      expect(controller.state, const NutritionState.empty());
+      expect(
+        controller.state.maybeWhen(loaded: (_) => true, orElse: () => false),
+        isTrue,
+      );
     },
   );
 
-  test('refresh() preserves previous state via refreshing()', () async {
-    // Force to loaded state first
+  test('refresh() transitions to refreshing state and loads updated data', () async {
     when(
-      () =>
-          fetchUseCase.execute(any(), forceRefresh: any(named: 'forceRefresh')),
+      () => fetchUseCase.execute(any(), forceRefresh: any(named: 'forceRefresh')),
     ).thenAnswer((_) async => Right(mockEntity));
-    await controller.load(DateTime.now()); // empty state due to no meals
 
-    // Test refreshing from empty
-    final loadFuture = controller.refresh(DateTime.now());
+    await controller.load(DateTime.now());
     expect(
-      controller.state,
-      const NutritionState.empty(),
+      controller.state.maybeWhen(loaded: (_) => true, orElse: () => false),
+      isTrue,
     );
 
-    await loadFuture;
+    final refreshFuture = controller.refresh(DateTime.now());
+    expect(
+      controller.state.maybeWhen(refreshing: (_) => true, orElse: () => false),
+      isTrue,
+    );
+
+    await refreshFuture;
+    expect(
+      controller.state.maybeWhen(loaded: (_) => true, orElse: () => false),
+      isTrue,
+    );
   });
 }

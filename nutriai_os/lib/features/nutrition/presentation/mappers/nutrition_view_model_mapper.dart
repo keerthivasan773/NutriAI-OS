@@ -1,8 +1,10 @@
+import 'package:intl/intl.dart';
 import '../../domain/entities/daily_nutrition_entity.dart';
 import '../../domain/entities/food_entity.dart';
 import '../../domain/entities/meal_entity.dart';
 import '../../domain/entities/nutrition_goal_entity.dart';
 import '../../domain/entities/nutrition_summary_entity.dart';
+import '../../domain/entities/water_entity.dart';
 import '../models/daily_nutrition_view_model.dart';
 import '../models/food_view_model.dart';
 import '../models/meal_view_model.dart';
@@ -17,10 +19,29 @@ class NutritionViewModelMapper {
       goals: toGoalViewModel(entity.goals),
       meals: entity.meals.map((m) => toMealViewModel(m)).toList(),
       water: WaterViewModel(
-        consumedLiters: entity.waterLogs.fold(0.0, (sum, w) => sum + w.amount),
-        goalLiters: entity.goals.water,
+        consumedLiters: entity.waterLogs.fold(0.0, (sum, w) {
+          final unit = w.unit.toLowerCase();
+          if (unit == 'ml' || (unit.isEmpty && w.amount > 50)) {
+            return sum + (w.amount / 1000.0);
+          }
+          return sum + w.amount;
+        }),
+        goalLiters: entity.goals.water > 50
+            ? entity.goals.water / 1000.0
+            : entity.goals.water,
+        recentLogText: entity.waterLogs.isNotEmpty
+            ? _formatRecentWaterLog(entity.waterLogs.last)
+            : 'No water logged today',
       ),
     );
+  }
+
+  static String _formatRecentWaterLog(WaterEntity log) {
+    final timeStr = DateFormat('h:mm a').format(log.timestamp);
+    final amtStr = log.amount % 1 == 0
+        ? log.amount.toInt().toString()
+        : log.amount.toString();
+    return 'Recent: $amtStr${log.unit} at $timeStr';
   }
 
   static NutritionSummaryViewModel toSummaryViewModel(

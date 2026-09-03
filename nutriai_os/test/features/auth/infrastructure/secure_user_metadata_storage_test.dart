@@ -20,7 +20,7 @@ void main() {
       when(() => mockSecureStorage.write(
             key: any(named: 'key'),
             value: any(named: 'value'),
-          )).thenAnswer((_) async {});
+          ),).thenAnswer((_) async {});
 
       await tokenStorage.saveUserMetadata(
         userId: 'usr_12345',
@@ -33,15 +33,15 @@ void main() {
       verify(() => mockSecureStorage.write(
             key: 'secure_user_id',
             value: 'usr_12345',
-          )).called(1);
+          ),).called(1);
       verify(() => mockSecureStorage.write(
             key: 'secure_user_email',
             value: 'user@test.com',
-          )).called(1);
+          ),).called(1);
       verify(() => mockSecureStorage.write(
             key: 'secure_user_display_name',
             value: 'Test User',
-          )).called(1);
+          ),).called(1);
     });
 
     test('readUserMetadata reconstructs map cleanly from secure storage',

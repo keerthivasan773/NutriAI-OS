@@ -7,10 +7,9 @@ void main() {
     return const MaterialApp(home: NutritionAnalyticsScreen());
   }
 
-  testWidgets('Renders Analytics Overview', (tester) async {
+  testWidgets('Renders honest unavailable state', (tester) async {
     await tester.pumpWidget(createWidgetUnderTest());
-    expect(find.text('Weekly Score'), findsOneWidget);
-    expect(find.text('Daily Trend'), findsOneWidget);
+    expect(find.text('Nutrition Analytics Unavailable'), findsOneWidget);
   });
 
   testWidgets('Responsive Layout builds without overflow on Phone', (

@@ -20,6 +20,17 @@ class MockNutritionController extends StateNotifier<NutritionState>
   Future<void> refresh(DateTime date) async {}
 
   @override
+  Future<bool> logWater({
+    double amount = 250.0,
+    String unit = 'ml',
+    DateTime? date,
+  }) async =>
+      true;
+
+  @override
+  Future<bool> logMeal(dynamic meal) async => true;
+
+  @override
   FetchDailyNutritionUseCase get fetchDailyNutritionUseCase =>
       throw UnimplementedError();
   @override

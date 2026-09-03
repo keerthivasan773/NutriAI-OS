@@ -73,4 +73,26 @@ class NutritionMapper {
       timestamp: dto.timestamp,
     );
   }
+
+  static MealDTO toMealDto(MealEntity entity) {
+    return MealDTO(
+      id: entity.id,
+      mealType: entity.mealType,
+      foods: entity.foods.map((f) => toFoodDto(f)).toList(),
+      timestamp: entity.timestamp,
+    );
+  }
+
+  static FoodDTO toFoodDto(FoodEntity entity) {
+    return FoodDTO(
+      id: entity.id,
+      name: entity.name,
+      calories: entity.calories,
+      protein: entity.protein,
+      carbohydrates: entity.carbohydrates,
+      fat: entity.fat,
+      servingSize: entity.servingSize,
+      servingUnit: entity.servingUnit,
+    );
+  }
 }

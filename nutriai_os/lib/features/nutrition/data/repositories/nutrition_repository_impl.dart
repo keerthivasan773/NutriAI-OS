@@ -7,7 +7,6 @@ import '../../domain/repositories/nutrition_repository.dart';
 import '../datasources/remote_nutrition_data_source.dart';
 import '../datasources/local_nutrition_data_source.dart';
 import '../mappers/nutrition_mapper.dart';
-import '../dtos/meal_dto.dart';
 import '../dtos/water_dto.dart';
 
 class NutritionRepositoryImpl implements NutritionRepository {
@@ -118,12 +117,7 @@ class NutritionRepositoryImpl implements NutritionRepository {
   @override
   Future<Either<AppException, void>> logMeal(MealEntity meal) async {
     try {
-      final dto = MealDTO(
-        id: meal.id,
-        mealType: meal.mealType,
-        foods: [],
-        timestamp: meal.timestamp,
-      );
+      final dto = NutritionMapper.toMealDto(meal);
       await remoteDataSource.logMeal(dto);
       return const Right(null);
     } on AppException catch (e) {
