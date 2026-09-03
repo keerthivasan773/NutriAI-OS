@@ -58,7 +58,10 @@ class HealthSummaryCard extends StatelessWidget {
                       summary.permissionStatus ==
                               HealthPermissionStatus.unsupported
                           ? 'Health services are not supported on this device.'
-                          : 'Connect Google Health Connect or Apple HealthKit to read steps and active calories.',
+                          : (summary.permissionStatus ==
+                                  HealthPermissionStatus.denied
+                              ? 'Health permissions were denied. Connect Google Health Connect or Apple HealthKit to read steps and active calories.'
+                              : 'Connect Google Health Connect or Apple HealthKit to read steps and active calories.'),
                       style: theme.textTheme.bodyMedium,
                     ),
                     if (summary.permissionStatus !=
@@ -97,6 +100,16 @@ class HealthSummaryCard extends StatelessWidget {
                   ),
                 ],
               ),
+              if (summary.steps == 0 && summary.activeCalories == 0.0) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'No activity recorded today',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontStyle: FontStyle.italic,
+                    color: theme.textTheme.bodySmall?.color?.withAlpha(180),
+                  ),
+                ),
+              ],
             ],
           ],
         ),

@@ -8,10 +8,15 @@ import 'package:nutriai_os/features/dashboard/presentation/providers/dashboard_p
 import 'package:nutriai_os/features/dashboard/presentation/controllers/dashboard_state.dart';
 import 'package:nutriai_os/features/dashboard/presentation/models/daily_progress_view_model.dart';
 import 'package:nutriai_os/features/dashboard/presentation/models/greeting_view_model.dart';
+import 'package:nutriai_os/features/dashboard/presentation/models/metric_view_model.dart';
 import 'package:nutriai_os/features/dashboard/presentation/models/weekly_summary_view_model.dart';
 import 'package:nutriai_os/features/dashboard/presentation/controllers/dashboard_controller.dart';
 import 'package:nutriai_os/features/dashboard/application/usecases/get_dashboard_usecase.dart';
 import 'package:nutriai_os/features/dashboard/application/usecases/refresh_dashboard_usecase.dart';
+import 'package:nutriai_os/features/health/data/datasources/health_data_source.dart';
+import 'package:nutriai_os/features/health/data/repositories/health_repository_impl.dart';
+import 'package:nutriai_os/features/health/domain/entities/health_activity.dart';
+import 'package:nutriai_os/features/health/presentation/health_providers.dart';
 import 'package:mocktail/mocktail.dart';
 
 class MockGetDashboardUseCase extends Mock implements GetDashboardUseCase {}
@@ -90,14 +95,11 @@ void main() {
       await tester.pumpWidget(
         createWidgetUnderTest(const DashboardScreen(), textScaleFactor: 2.0),
       );
-      // If there was an overflow that flutter throws an error for, the test would fail here.
-      // Additionally, verify text rendered.
       expect(find.text('Daily Progress'), findsWidgets);
     });
 
     testWidgets('DashboardSkeleton renders shimmer elements', (tester) async {
       await tester.pumpWidget(createWidgetUnderTest(const DashboardSkeleton()));
-      // We expect the scaffold structure to build without errors
       expect(find.byType(SingleChildScrollView), findsOneWidget);
     });
 
@@ -117,12 +119,82 @@ void main() {
       await tester.pumpWidget(createWidgetUnderTest(const DashboardScreen()));
       await tester.pumpAndSettle();
 
-      // We ensure it builds without overflow and elements are on screen
       expect(find.text('Good morning,'), findsWidgets);
 
-      // Reset view
       tester.view.resetPhysicalSize();
       tester.view.resetDevicePixelRatio();
+    });
+
+    testWidgets('Dashboard displays live provider steps and active calories when granted', (tester) async {
+      final mockDataSource = MockHealthDataSourceImpl(
+        initialStatus: HealthPermissionStatus.granted,
+        mockSteps: 7800,
+        mockCalories: 350.0,
+      );
+      final healthRepo = HealthRepositoryImpl(dataSource: mockDataSource);
+
+      const vm = DashboardViewModel(
+        greeting: GreetingViewModel(greeting: 'Good morning,', userName: 'User', avatarUrl: ''),
+        dailyProgress: null,
+        metrics: [
+          MetricViewModel(title: 'Steps', value: '0', unit: 'steps', iconCode: 'directions_walk'),
+          MetricViewModel(title: 'Active', value: '0.0', unit: 'kcal', iconCode: 'local_fire_department'),
+          MetricViewModel(title: 'Sleep', value: '--', unit: 'hrs', iconCode: 'bedtime', trend: 'Sleep tracking unavailable'),
+        ],
+        goals: [],
+        weeklySummary: WeeklySummaryViewModel(summaryText: 'Summary'),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            dashboardControllerProvider.overrideWith((ref) => DummyDashboardController(const DashboardState.loaded(vm))),
+            healthRepositoryProvider.overrideWithValue(healthRepo),
+          ],
+          child: const MaterialApp(home: Scaffold(body: DashboardScreen())),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('7800'), findsOneWidget);
+      expect(find.text('350.0'), findsOneWidget);
+      expect(find.text('Sleep tracking unavailable'), findsOneWidget);
+      expect(find.text('--'), findsOneWidget);
+    });
+
+    testWidgets('Dashboard denied state does not display old static health values', (tester) async {
+      final mockDataSource = MockHealthDataSourceImpl(
+        initialStatus: HealthPermissionStatus.denied,
+      );
+      final healthRepo = HealthRepositoryImpl(dataSource: mockDataSource);
+
+      const vm = DashboardViewModel(
+        greeting: GreetingViewModel(greeting: 'Good morning,', userName: 'User', avatarUrl: ''),
+        dailyProgress: null,
+        metrics: [
+          MetricViewModel(title: 'Steps', value: '0', unit: 'steps', iconCode: 'directions_walk'),
+          MetricViewModel(title: 'Active', value: '0.0', unit: 'kcal', iconCode: 'local_fire_department'),
+          MetricViewModel(title: 'Sleep', value: '--', unit: 'hrs', iconCode: 'bedtime', trend: 'Sleep tracking unavailable'),
+        ],
+        goals: [],
+        weeklySummary: WeeklySummaryViewModel(summaryText: 'Summary'),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            dashboardControllerProvider.overrideWith((ref) => DummyDashboardController(const DashboardState.loaded(vm))),
+            healthRepositoryProvider.overrideWithValue(healthRepo),
+          ],
+          child: const MaterialApp(home: Scaffold(body: DashboardScreen())),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('6,430'), findsNothing);
+      expect(find.text('7.5'), findsNothing);
+      expect(find.text('+30m'), findsNothing);
+      expect(find.text('Permission denied'), findsWidgets);
     });
   });
 }

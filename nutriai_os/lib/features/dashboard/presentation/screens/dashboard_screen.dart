@@ -16,6 +16,10 @@ import '../controllers/dashboard_state.dart';
 import '../../../../core/design_system/widgets/error_state.dart';
 import '../components/dashboard_skeleton.dart';
 import '../components/dashboard_empty_state.dart';
+import '../models/metric_view_model.dart';
+import '../../../health/presentation/health_providers.dart';
+import '../../../health/presentation/health_state.dart';
+import '../../../health/domain/entities/health_activity.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -26,6 +30,7 @@ class DashboardScreen extends ConsumerWidget {
     final isTablet = screenWidth >= AppBreakpoints.tablet;
 
     final state = ref.watch(dashboardControllerProvider);
+    final healthState = ref.watch(healthControllerProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -38,8 +43,8 @@ class DashboardScreen extends ConsumerWidget {
             onRetry: () =>
                 ref.read(dashboardControllerProvider.notifier).load(),
           ),
-          loaded: (vm) => _buildContent(context, isTablet, vm, ref),
-          refreshing: (vm) => _buildContent(context, isTablet, vm, ref),
+          loaded: (vm) => _buildContent(context, isTablet, vm, healthState, ref),
+          refreshing: (vm) => _buildContent(context, isTablet, vm, healthState, ref),
         ),
       ),
     );
@@ -49,16 +54,25 @@ class DashboardScreen extends ConsumerWidget {
     BuildContext context,
     bool isTablet,
     DashboardViewModel vm,
+    HealthState healthState,
     WidgetRef ref,
   ) {
+    final liveMetrics = _mapMetricsWithLiveHealth(vm.metrics, healthState);
+
     return RefreshIndicator(
-      onRefresh: () => ref.read(dashboardControllerProvider.notifier).refresh(),
+      onRefresh: () async {
+        await ref.read(dashboardControllerProvider.notifier).refresh();
+        await ref.read(healthControllerProvider.notifier).loadDailySummary();
+      },
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
         child: CustomScrollView(
           slivers: [
             SliverToBoxAdapter(child: GreetingHeader(viewModel: vm.greeting)),
-            if (isTablet) _buildTabletLayout(vm) else _buildMobileLayout(vm),
+            if (isTablet)
+              _buildTabletLayout(vm, liveMetrics)
+            else
+              _buildMobileLayout(vm, liveMetrics),
             const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xxl)),
           ],
         ),
@@ -66,7 +80,79 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildMobileLayout(DashboardViewModel vm) {
+  List<MetricViewModel> _mapMetricsWithLiveHealth(
+    List<MetricViewModel> metrics,
+    HealthState healthState,
+  ) {
+    return metrics.map((metric) {
+      if (metric.title == 'Steps') {
+        if (healthState.summary.permissionStatus ==
+            HealthPermissionStatus.granted) {
+          return metric.copyWith(
+            value: '${healthState.summary.steps}',
+            unit: 'steps',
+            progress: (healthState.summary.steps / 10000.0).clamp(0.0, 1.0),
+            trend: null,
+          );
+        } else if (healthState.summary.permissionStatus ==
+            HealthPermissionStatus.unsupported) {
+          return metric.copyWith(
+            value: '0',
+            unit: 'steps',
+            progress: 0.0,
+            trend: 'Unsupported',
+          );
+        } else {
+          return metric.copyWith(
+            value: '0',
+            unit: 'steps',
+            progress: 0.0,
+            trend: healthState.summary.permissionStatus ==
+                    HealthPermissionStatus.denied
+                ? 'Permission denied'
+                : 'Connect HealthConnect',
+          );
+        }
+      } else if (metric.title == 'Active') {
+        if (healthState.summary.permissionStatus ==
+            HealthPermissionStatus.granted) {
+          return metric.copyWith(
+            value: healthState.summary.activeCalories.toStringAsFixed(1),
+            unit: 'kcal',
+            trend: null,
+          );
+        } else if (healthState.summary.permissionStatus ==
+            HealthPermissionStatus.unsupported) {
+          return metric.copyWith(
+            value: '0.0',
+            unit: 'kcal',
+            trend: 'Unsupported',
+          );
+        } else {
+          return metric.copyWith(
+            value: '0.0',
+            unit: 'kcal',
+            trend: healthState.summary.permissionStatus ==
+                    HealthPermissionStatus.denied
+                ? 'Permission denied'
+                : 'Connect HealthConnect',
+          );
+        }
+      } else if (metric.title == 'Sleep') {
+        return metric.copyWith(
+          value: '--',
+          unit: 'hrs',
+          trend: 'Sleep tracking unavailable',
+        );
+      }
+      return metric;
+    }).toList();
+  }
+
+  Widget _buildMobileLayout(
+    DashboardViewModel vm,
+    List<MetricViewModel> liveMetrics,
+  ) {
     return SliverList(
       delegate: SliverChildListDelegate([
         if (vm.dailyProgress != null)
@@ -86,9 +172,9 @@ class DashboardScreen extends ConsumerWidget {
             mainAxisSpacing: AppSpacing.md,
             childAspectRatio: 1.2,
           ),
-          itemCount: vm.metrics.length,
+          itemCount: liveMetrics.length,
           itemBuilder: (context, index) {
-            return MetricCard(viewModel: vm.metrics[index]);
+            return MetricCard(viewModel: liveMetrics[index]);
           },
         ),
         const SizedBox(height: AppSpacing.xl),
@@ -112,7 +198,10 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildTabletLayout(DashboardViewModel vm) {
+  Widget _buildTabletLayout(
+    DashboardViewModel vm,
+    List<MetricViewModel> liveMetrics,
+  ) {
     return SliverToBoxAdapter(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,9 +243,9 @@ class DashboardScreen extends ConsumerWidget {
                     mainAxisSpacing: AppSpacing.md,
                     childAspectRatio: 1.2,
                   ),
-                  itemCount: vm.metrics.length,
+                  itemCount: liveMetrics.length,
                   itemBuilder: (context, index) {
-                    return MetricCard(viewModel: vm.metrics[index]);
+                    return MetricCard(viewModel: liveMetrics[index]);
                   },
                 ),
                 const SizedBox(height: AppSpacing.xl),

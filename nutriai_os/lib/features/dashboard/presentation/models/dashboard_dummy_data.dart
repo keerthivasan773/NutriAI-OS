@@ -19,22 +19,22 @@ class DashboardDummyData {
     ),
     MetricViewModel(
       title: 'Sleep',
-      value: '7.5',
+      value: '--',
       unit: 'hrs',
       iconCode: 'bedtime',
-      trend: '+30m',
+      trend: 'Sleep tracking unavailable',
     ),
     MetricViewModel(
       title: 'Steps',
-      value: '6,430',
+      value: '0',
       unit: 'steps',
       iconCode: 'directions_walk',
-      progress: 0.8,
+      progress: 0.0,
     ),
     MetricViewModel(
       title: 'Active',
-      value: '45',
-      unit: 'min',
+      value: '0.0',
+      unit: 'kcal',
       iconCode: 'local_fire_department',
     ),
   ];
