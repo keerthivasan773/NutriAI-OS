@@ -27,15 +27,12 @@ export class IdempotencyService {
     const key = idempotencyKey.trim();
     const requestHash = this.computeHash(payload);
 
-    // Check existing record for user + key
-    const existingRecord = await this.prisma.idempotencyKey.findUnique({
-      where: {
-        userId_key: {
-          userId,
-          key,
-        },
-      },
-    });
+    // Check existing record transactionally for user + key
+    const existingRecord = await this.prisma.$transaction(async (tx) =>
+      tx.idempotencyKey.findUnique({
+        where: { userId_key: { userId, key } },
+      }),
+    );
 
     if (existingRecord) {
       if (existingRecord.requestHash === requestHash) {
@@ -60,24 +57,59 @@ export class IdempotencyService {
     // Execute primary operation
     const result = await execute();
 
-    // Persist idempotency result (expires in 24h)
+    // Persist idempotency result (expires in 24h), checking concurrent P2002 race cleanly
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + 24);
 
     try {
-      await this.prisma.idempotencyKey.create({
-        data: {
-          userId,
-          key,
-          operation,
-          requestHash,
-          responseStatus: 200,
-          responseBody: JSON.stringify(result),
-          expiresAt,
-        },
+      await this.prisma.$transaction(async (tx) => {
+        const raced = await tx.idempotencyKey.findUnique({
+          where: { userId_key: { userId, key } },
+        });
+        if (raced) {
+          if (raced.requestHash !== requestHash) {
+            throw new ConflictException({
+              statusCode: 409,
+              error: {
+                code: 'CONFLICT',
+                message: 'Idempotency key reused with different request payload',
+              },
+            });
+          }
+          return;
+        }
+        await tx.idempotencyKey.create({
+          data: {
+            userId,
+            key,
+            operation,
+            requestHash,
+            responseStatus: 200,
+            responseBody: JSON.stringify(result),
+            expiresAt,
+          },
+        });
       });
-    } catch (err) {
-      this.logger.error(`Failed to record idempotency key for user ${userId}:`, err);
+    } catch (err: any) {
+      if (err instanceof ConflictException) {
+        throw err;
+      }
+      if (err?.code === 'P2002') {
+        const raced = await this.prisma.idempotencyKey.findUnique({
+          where: { userId_key: { userId, key } },
+        });
+        if (raced && raced.requestHash !== requestHash) {
+          throw new ConflictException({
+            statusCode: 409,
+            error: {
+              code: 'CONFLICT',
+              message: 'Idempotency key reused with different request payload',
+            },
+          });
+        }
+      } else {
+        this.logger.error(`Failed to record idempotency key for user ${userId}:`, err);
+      }
     }
 
     return result;

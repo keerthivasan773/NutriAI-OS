@@ -15,3 +15,6 @@ npm-debug.log*
 # OS
 .DS_Store
 Thumbs.db
+
+# Private uploaded user progress photos (out of webroot)
+.private_uploads/

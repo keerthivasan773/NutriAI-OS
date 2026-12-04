@@ -5,7 +5,9 @@ import {
   IsNumber,
   Min,
   Max,
+  MaxLength,
   IsArray,
+  ArrayMaxSize,
   ValidateNested,
   IsOptional,
 } from 'class-validator';
@@ -16,6 +18,7 @@ export class WorkoutCoachRequestDto {
   @ApiPropertyOptional({ example: 'STRENGTH', description: 'Desired workout focus area' })
   @IsOptional()
   @IsString()
+  @MaxLength(60)
   focus?: string;
 
   @ApiPropertyOptional({ example: 45, description: 'Target workout duration in minutes' })
@@ -28,12 +31,14 @@ export class WorkoutCoachRequestDto {
   @ApiPropertyOptional({ example: ['BARBELL', 'DUMBBELL'], type: [String] })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(12)
   @IsString({ each: true })
   availableEquipment?: string[];
 
   @ApiPropertyOptional({ example: 'Target upper body pressing strength' })
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   notes?: string;
 }
 

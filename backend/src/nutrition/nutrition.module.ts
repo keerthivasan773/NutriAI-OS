@@ -8,5 +8,6 @@ import { CommonModule } from '../common/common.module';
   imports: [PrismaModule, CommonModule],
   controllers: [NutritionController],
   providers: [NutritionService],
+  exports: [NutritionService],
 })
 export class NutritionModule {}

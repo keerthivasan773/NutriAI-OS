@@ -1,1 +1,0 @@
-This package contains the Dashboard UI specification for Sprint 2 Milestone 2.

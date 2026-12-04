@@ -1,8 +1,5 @@
-import 'dart:io';
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:path/path.dart' as p;
+import 'connection/connection.dart' as impl;
 import 'tables/nutrition_tables.dart';
 import 'tables/workout_tables.dart';
 import 'tables/mutation_queue_tables.dart';
@@ -25,7 +22,7 @@ part 'database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase() : super(_openConnection());
+  AppDatabase() : super(impl.openConnection());
   AppDatabase.forTesting(super.e);
 
   @override
@@ -47,12 +44,4 @@ class AppDatabase extends _$AppDatabase {
       },
     );
   }
-}
-
-LazyDatabase _openConnection() {
-  return LazyDatabase(() async {
-    final dbFolder = await getApplicationDocumentsDirectory();
-    final file = File(p.join(dbFolder.path, 'nutriai_os_db.sqlite'));
-    return NativeDatabase.createInBackground(file);
-  });
 }

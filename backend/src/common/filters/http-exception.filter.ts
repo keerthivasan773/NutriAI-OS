@@ -6,7 +6,7 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
-import { Response } from 'express';
+import { Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
 
 @Catch()
@@ -15,10 +15,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
+    const request = ctx.getRequest<Request & { requestId?: string }>();
     const response = ctx.getResponse<Response>();
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let errorCode = 'INTERNAL_SERVER_ERROR';
+    let domainCode: string | undefined;
     let errorMessage: string | string[] = 'Internal server error';
 
     if (exception instanceof HttpException) {
@@ -29,6 +31,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
         errorMessage = res;
       } else if (typeof res === 'object' && res !== null) {
         const resObj = res as Record<string, any>;
+        if (typeof resObj.code === 'string' && resObj.code.trim()) {
+          domainCode = resObj.code.trim();
+        }
         if (resObj.message) {
           errorMessage = resObj.message;
         } else if (resObj.error && typeof resObj.error === 'string') {
@@ -81,6 +86,16 @@ export class HttpExceptionFilter implements ExceptionFilter {
           errorMessage = 'Database operation failed.';
       }
       this.logger.error(`Prisma error [${exception.code}]: ${exception.message}`);
+    } else if (
+      typeof exception === 'object' &&
+      exception !== null &&
+      ((exception as any).type === 'entity.too.large' ||
+        (exception as any).status === HttpStatus.PAYLOAD_TOO_LARGE ||
+        (exception as any).statusCode === HttpStatus.PAYLOAD_TOO_LARGE)
+    ) {
+      status = HttpStatus.PAYLOAD_TOO_LARGE;
+      errorCode = 'PAYLOAD_TOO_LARGE';
+      errorMessage = 'Request payload exceeds allowed limit.';
     } else {
       this.logger.error('Unhandled Exception:', exception);
     }
@@ -89,8 +104,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
       statusCode: status,
       error: {
         code: errorCode,
+        ...(domainCode ? { domainCode } : {}),
         message: errorMessage,
       },
+      ...(request?.requestId ? { requestId: request.requestId } : {}),
       timestamp: new Date().toISOString(),
     });
   }

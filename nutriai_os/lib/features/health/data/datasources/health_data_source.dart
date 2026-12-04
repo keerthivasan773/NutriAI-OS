@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:health/health.dart' hide HealthPlatformType;
 import '../../domain/entities/health_activity.dart';
 
@@ -34,8 +34,13 @@ class HealthDataSourceImpl implements HealthDataSource {
 
   @override
   HealthPlatformType getPlatformType() {
-    if (Platform.isAndroid) return HealthPlatformType.androidHealthConnect;
-    if (Platform.isIOS) return HealthPlatformType.iosHealthKit;
+    if (kIsWeb) return HealthPlatformType.unsupported;
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return HealthPlatformType.androidHealthConnect;
+    }
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      return HealthPlatformType.iosHealthKit;
+    }
     return HealthPlatformType.unsupported;
   }
 

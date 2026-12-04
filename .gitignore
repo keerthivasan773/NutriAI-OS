@@ -6,11 +6,24 @@
 backend/node_modules/
 backend/dist/
 backend/.env
-backend/.env.production
-backend/.env.staging
-backend/.env.local
+backend/.env.*
+!backend/.env.example
 backend/*.log
 backend/coverage/
+backend/.private_uploads/
+
+# Web PWA (Next.js)
+web-app/node_modules/
+web-app/.next/
+web-app/out/
+web-app/build/
+web-app/coverage/
+web-app/.vercel/
+web-app/.env
+web-app/.env.*
+!web-app/.env.example
+web-app/tsconfig.tsbuildinfo
+web-app/next-env.d.ts
 
 # Flutter & Dart
 nutriai_os/.dart_tool/

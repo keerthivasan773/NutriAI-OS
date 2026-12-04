@@ -52,6 +52,22 @@ export class DetectedFoodDto {
   @Min(0)
   @Max(1)
   confidence: number;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  catalogItemId?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  catalogMatched?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  atwaterExpectedKcal?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  atwaterConsistent?: boolean;
 }
 
 export class MealAnalysisResponseDto {
@@ -97,8 +113,34 @@ export class MealAnalysisResponseDto {
   @Max(1)
   confidence: number;
 
+  @ApiPropertyOptional({ example: ['Assumed light dressing (~5g olive oil).'], type: [String] })
+  @IsOptional()
+  @IsArray()
+  assumptions?: string[];
+
   @ApiPropertyOptional({ example: 'Estimated from visible chicken and greens' })
   @IsOptional()
   @IsString()
   notes?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  atwaterVerified?: boolean;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  verificationWarnings?: string[];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  isMockFallback?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  modelName?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  catalogMatchedCount?: number;
 }

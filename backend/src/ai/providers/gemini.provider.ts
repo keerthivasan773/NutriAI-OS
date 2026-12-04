@@ -16,7 +16,7 @@ export class GeminiProvider implements LlmProvider {
 
   constructor(private readonly configService: ConfigService) {
     const apiKey = this.configService.get<string>('GEMINI_API_KEY');
-    this.modelName = this.configService.get<string>('GEMINI_MODEL') || 'gemini-1.5-flash';
+    this.modelName = this.configService.get<string>('GEMINI_MODEL') || 'gemini-2.5-flash';
 
     if (apiKey && apiKey.trim().length > 0) {
       try {
@@ -46,6 +46,7 @@ export class GeminiProvider implements LlmProvider {
           systemInstruction: options.systemInstruction,
           responseMimeType: 'application/json',
           responseSchema: options.jsonSchema,
+          temperature: options.temperature ?? 0.2,
         },
       });
 
@@ -66,6 +67,7 @@ export class GeminiProvider implements LlmProvider {
         promptTokens: response.usageMetadata?.promptTokenCount ?? 0,
         responseTokens: response.usageMetadata?.candidatesTokenCount ?? 0,
         durationMs,
+        modelName: this.modelName,
       };
     } catch (error: any) {
       if (error instanceof BadRequestException || error instanceof ServiceUnavailableException) {
@@ -100,6 +102,7 @@ export class GeminiProvider implements LlmProvider {
           systemInstruction: options.systemInstruction,
           responseMimeType: 'application/json',
           responseSchema: options.jsonSchema,
+          temperature: options.temperature ?? 0.1,
         },
       });
 
@@ -120,6 +123,7 @@ export class GeminiProvider implements LlmProvider {
         promptTokens: response.usageMetadata?.promptTokenCount ?? 0,
         responseTokens: response.usageMetadata?.candidatesTokenCount ?? 0,
         durationMs,
+        modelName: this.modelName,
       };
     } catch (error: any) {
       if (error instanceof BadRequestException || error instanceof ServiceUnavailableException) {

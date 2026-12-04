@@ -2,8 +2,10 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { PrismaModule } from '../prisma/prisma.module';
+import { CommonModule } from '../common/common.module';
 import { AiController } from './ai.controller';
 import { AiService } from './ai.service';
+import { AiCoachService } from './ai-coach.service';
 import { GeminiProvider } from './providers/gemini.provider';
 import { MockLlmProvider } from './providers/mock.provider';
 
@@ -11,16 +13,18 @@ import { MockLlmProvider } from './providers/mock.provider';
   imports: [
     ConfigModule,
     PrismaModule,
+    CommonModule,
     ThrottlerModule.forRoot([
       {
-        ttl: 60000, // 1 minute
-        limit: 20,  // default max 20 requests per minute
+        ttl: 60000,
+        limit: 20,
       },
     ]),
   ],
   controllers: [AiController],
   providers: [
     AiService,
+    AiCoachService,
     GeminiProvider,
     MockLlmProvider,
     {
@@ -43,6 +47,6 @@ import { MockLlmProvider } from './providers/mock.provider';
       inject: [ConfigService, GeminiProvider, MockLlmProvider],
     },
   ],
-  exports: [AiService, 'LLM_PROVIDER'],
+  exports: [AiService, AiCoachService, 'LLM_PROVIDER'],
 })
 export class AiModule {}
