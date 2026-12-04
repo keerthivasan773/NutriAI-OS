@@ -17,7 +17,7 @@ export class GeminiProvider implements LlmProvider {
   constructor(private readonly configService: ConfigService) {
     const apiKey = this.configService.get<string>('GEMINI_API_KEY')?.trim();
     this.modelName =
-      this.configService.get<string>('GEMINI_MODEL')?.trim() || 'gemini-2.5-flash';
+      this.configService.get<string>('GEMINI_MODEL')?.trim() || 'gemini-3.5-flash-lite';
 
     if (apiKey && apiKey.length > 0) {
       try {
@@ -79,7 +79,12 @@ export class GeminiProvider implements LlmProvider {
     config: Record<string, unknown>,
   ): Promise<{ response: any; modelUsed: string }> {
     const candidates = Array.from(
-      new Set([this.modelName, 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash']),
+      new Set([
+        this.modelName,
+        'gemini-3.5-flash-lite',
+        'gemini-3.8-flash',
+        'gemini-2.5-flash',
+      ]),
     );
     let lastError: unknown;
 

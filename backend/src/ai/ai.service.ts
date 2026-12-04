@@ -616,10 +616,15 @@ STRICT SECURITY & SAFETY RULES:
     return Math.min(max, Math.max(min, n));
   }
 
+  private getDefaultModelName(): string {
+    return (
+      this.configService.get<string>('GEMINI_MODEL')?.trim() || 'gemini-3.5-flash-lite'
+    );
+  }
+
   getStatus() {
     const isConfigured = Boolean(this.configService.get<string>('GEMINI_API_KEY'));
-    const model =
-      this.configService.get<string>('GEMINI_MODEL') || 'gemini-2.5-flash';
+    const model = this.getDefaultModelName();
     const providerName = this.llmProvider.constructor.name;
 
     return {
@@ -643,7 +648,7 @@ STRICT SECURITY & SAFETY RULES:
       result.modelName ||
       (this.llmProvider.constructor.name === 'MockLlmProvider'
         ? 'mock-llm-v1'
-        : this.configService.get<string>('GEMINI_MODEL') || 'gemini-2.5-flash');
+        : this.getDefaultModelName());
     await this.logUsageSafely(
       userId,
       featureType,
@@ -666,7 +671,7 @@ STRICT SECURITY & SAFETY RULES:
       result.modelName ||
       (this.llmProvider.constructor.name === 'MockLlmProvider'
         ? 'mock-vision-v1'
-        : this.configService.get<string>('GEMINI_MODEL') || 'gemini-2.5-flash');
+        : this.getDefaultModelName());
     await this.logUsageSafely(
       userId,
       featureType,
