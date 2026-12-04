@@ -15,19 +15,92 @@ export class GeminiProvider implements LlmProvider {
   private readonly modelName: string;
 
   constructor(private readonly configService: ConfigService) {
-    const apiKey = this.configService.get<string>('GEMINI_API_KEY');
-    this.modelName = this.configService.get<string>('GEMINI_MODEL') || 'gemini-2.5-flash';
+    const apiKey = this.configService.get<string>('GEMINI_API_KEY')?.trim();
+    this.modelName =
+      this.configService.get<string>('GEMINI_MODEL')?.trim() || 'gemini-2.5-flash';
 
-    if (apiKey && apiKey.trim().length > 0) {
+    if (apiKey && apiKey.length > 0) {
       try {
         this.aiClient = new GoogleGenAI({ apiKey });
         this.logger.log(`GeminiProvider initialized with model: ${this.modelName}`);
       } catch (err) {
-        this.logger.error('Failed to initialize GoogleGenAI client', err);
+        this.logger.error(`Failed to initialize GoogleGenAI client: ${this.formatError(err)}`);
       }
     } else {
       this.logger.warn('GEMINI_API_KEY is not configured. GeminiProvider is in fallback mode.');
     }
+  }
+
+  private formatError(error: unknown): string {
+    if (!error || typeof error !== 'object') {
+      return String(error ?? 'unknown error');
+    }
+    const errObj = error as {
+      status?: number;
+      code?: string | number;
+      message?: string;
+      error?: { code?: number; status?: string; message?: string };
+    };
+    const status = errObj.status ?? errObj.error?.code ?? errObj.code;
+    const rawMessage = errObj.message || errObj.error?.message || JSON.stringify(errObj);
+    const sanitized = String(rawMessage)
+      .replace(/AIza[0-9A-Za-z_-]{10,}/g, '[REDACTED_KEY]')
+      .replace(/\s+/g, ' ')
+      .slice(0, 400);
+    return status ? `[status=${status}] ${sanitized}` : sanitized;
+  }
+
+  private buildRequestConfig(
+    options: Pick<GenerateStructuredTextOptions, 'systemInstruction' | 'jsonSchema' | 'temperature'>,
+    defaultTemperature: number,
+  ): Record<string, unknown> {
+    const config: Record<string, unknown> = {
+      systemInstruction: options.systemInstruction,
+      responseMimeType: 'application/json',
+      temperature: options.temperature ?? defaultTemperature,
+    };
+    if (options.jsonSchema !== undefined) {
+      config.responseSchema = options.jsonSchema;
+    }
+    return config;
+  }
+
+  private isRetryableModelError(error: unknown): boolean {
+    if (!error || typeof error !== 'object') {
+      return false;
+    }
+    const errObj = error as { status?: number; error?: { code?: number } };
+    const status = errObj.status ?? errObj.error?.code;
+    return status === 404 || status === 429 || status === 503;
+  }
+
+  private async generateWithFallback(
+    contents: unknown,
+    config: Record<string, unknown>,
+  ): Promise<{ response: any; modelUsed: string }> {
+    const candidates = Array.from(
+      new Set([this.modelName, 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash']),
+    );
+    let lastError: unknown;
+
+    for (const model of candidates) {
+      try {
+        const response = await this.aiClient!.models.generateContent({
+          model,
+          contents: contents as any,
+          config,
+        });
+        return { response, modelUsed: model };
+      } catch (err) {
+        lastError = err;
+        if (!this.isRetryableModelError(err)) {
+          throw err;
+        }
+        this.logger.warn(`Gemini model ${model} failed (${this.formatError(err)}), trying fallback`);
+      }
+    }
+
+    throw lastError;
   }
 
   async generateStructuredText<T = any>(
@@ -39,16 +112,8 @@ export class GeminiProvider implements LlmProvider {
 
     const startTime = Date.now();
     try {
-      const response = await this.aiClient.models.generateContent({
-        model: this.modelName,
-        contents: options.prompt,
-        config: {
-          systemInstruction: options.systemInstruction,
-          responseMimeType: 'application/json',
-          responseSchema: options.jsonSchema,
-          temperature: options.temperature ?? 0.2,
-        },
-      });
+      const config = this.buildRequestConfig(options, 0.2);
+      const { response, modelUsed } = await this.generateWithFallback(options.prompt, config);
 
       const durationMs = Date.now() - startTime;
       const rawText = response.text || '{}';
@@ -67,13 +132,15 @@ export class GeminiProvider implements LlmProvider {
         promptTokens: response.usageMetadata?.promptTokenCount ?? 0,
         responseTokens: response.usageMetadata?.candidatesTokenCount ?? 0,
         durationMs,
-        modelName: this.modelName,
+        modelName: modelUsed,
       };
     } catch (error: any) {
       if (error instanceof BadRequestException || error instanceof ServiceUnavailableException) {
         throw error;
       }
-      this.logger.error('Gemini generateContent error:', error.message || error);
+      this.logger.error(
+        `Gemini generateContent error (${this.modelName}): ${this.formatError(error)}`,
+      );
       throw new ServiceUnavailableException('AI text generation service encountered an error');
     }
   }
@@ -95,16 +162,11 @@ export class GeminiProvider implements LlmProvider {
         },
       };
 
-      const response = await this.aiClient.models.generateContent({
-        model: this.modelName,
-        contents: [options.prompt, imagePart],
-        config: {
-          systemInstruction: options.systemInstruction,
-          responseMimeType: 'application/json',
-          responseSchema: options.jsonSchema,
-          temperature: options.temperature ?? 0.1,
-        },
-      });
+      const config = this.buildRequestConfig(options, 0.1);
+      const { response, modelUsed } = await this.generateWithFallback(
+        [options.prompt, imagePart],
+        config,
+      );
 
       const durationMs = Date.now() - startTime;
       const rawText = response.text || '{}';
@@ -123,13 +185,15 @@ export class GeminiProvider implements LlmProvider {
         promptTokens: response.usageMetadata?.promptTokenCount ?? 0,
         responseTokens: response.usageMetadata?.candidatesTokenCount ?? 0,
         durationMs,
-        modelName: this.modelName,
+        modelName: modelUsed,
       };
     } catch (error: any) {
       if (error instanceof BadRequestException || error instanceof ServiceUnavailableException) {
         throw error;
       }
-      this.logger.error('Gemini vision analyzeImage error:', error.message || error);
+      this.logger.error(
+        `Gemini vision analyzeImage error (${this.modelName}): ${this.formatError(error)}`,
+      );
       throw new ServiceUnavailableException('AI image analysis service encountered an error');
     }
   }
