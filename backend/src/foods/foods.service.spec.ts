@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DietaryTag, FoodCuisine } from './domain/food.types';
 import { FOOD_CATALOG_SEED } from './data/food-catalog.seed';
 import { SOUTH_INDIAN_EXTRA_FOODS_SEED } from './data/south-indian-foods.seed';
+import { FRUITS_AND_SI_SNACKS_SEED } from './data/fruits-and-si-snacks.seed';
 
 describe('FoodsService & FoodsSeedService', () => {
   let service: FoodsService;
@@ -78,12 +79,21 @@ describe('FoodsService & FoodsSeedService', () => {
   });
 
   describe('FoodsSeedService', () => {
-    it('contains verified foods across all 4 cuisines including expanded South Indian catalog', () => {
-      expect(FOOD_CATALOG_SEED.length).toBeGreaterThanOrEqual(150);
+    it('contains verified foods across all 4 cuisines including expanded South Indian, fruit, and snack catalog', () => {
+      expect(FOOD_CATALOG_SEED.length).toBeGreaterThanOrEqual(290);
       const southIndianCount = FOOD_CATALOG_SEED.filter(
         (f) => f.cuisine === FoodCuisine.SOUTH_INDIAN,
       ).length;
-      expect(southIndianCount).toBeGreaterThanOrEqual(100);
+      const fruitsCount = FOOD_CATALOG_SEED.filter(
+        (f) => f.category === 'FRUIT',
+      ).length;
+      const southIndianSnacksCount = FOOD_CATALOG_SEED.filter(
+        (f) =>
+          f.cuisine === FoodCuisine.SOUTH_INDIAN && f.category === 'SNACK',
+      ).length;
+      expect(southIndianCount).toBeGreaterThanOrEqual(190);
+      expect(fruitsCount).toBeGreaterThanOrEqual(40);
+      expect(southIndianSnacksCount).toBeGreaterThanOrEqual(50);
       const cuisines = new Set(FOOD_CATALOG_SEED.map((f) => f.cuisine));
       expect(cuisines).toEqual(
         new Set([
@@ -96,7 +106,11 @@ describe('FoodsService & FoodsSeedService', () => {
       expect(new Set(FOOD_CATALOG_SEED.map((f) => f.seedKey)).size).toBe(
         FOOD_CATALOG_SEED.length,
       );
+      expect(
+        new Set(FOOD_CATALOG_SEED.map((f) => f.name.toLowerCase())).size,
+      ).toBe(FOOD_CATALOG_SEED.length);
       const extraKeys = new Set(SOUTH_INDIAN_EXTRA_FOODS_SEED.map((f) => f.seedKey));
+      const fruitSnackKeys = new Set(FRUITS_AND_SI_SNACKS_SEED.map((f) => f.seedKey));
       for (const item of FOOD_CATALOG_SEED) {
         const availableCarbs = Math.max(
           0,
@@ -110,6 +124,12 @@ describe('FoodsService & FoodsSeedService', () => {
           expect(
             Math.abs(item.caloriesPer100g - atwaterTotal),
           ).toBeLessThanOrEqual(18);
+        } else if (fruitSnackKeys.has(item.seedKey)) {
+          const minDiff = Math.min(
+            Math.abs(item.caloriesPer100g - atwaterTotal),
+            Math.abs(item.caloriesPer100g - atwaterAvailable),
+          );
+          expect(minDiff).toBeLessThanOrEqual(20);
         } else {
           const minDiff = Math.min(
             Math.abs(item.caloriesPer100g - atwaterTotal),
@@ -178,6 +198,26 @@ describe('FoodsService & FoodsSeedService', () => {
       expect(findCall.where.AND).toContainEqual({
         OR: [{ createdByUserId: null }, { createdByUserId: userId }],
       });
+    });
+
+    it('matches plural category queries such as fruits and snacks', async () => {
+      const fruitRow = makeCatalogRow({
+        id: '66666666-6666-4666-8666-666666666666',
+        seedKey: 'mango-alphonso-ripe',
+        name: 'Ripe Mango',
+        aliases: ['Aam'],
+        category: 'FRUIT',
+      });
+      prismaMock.foodCatalogItem.findMany.mockResolvedValue([fruitRow]);
+      prismaMock.userProfile.findUnique.mockResolvedValue({
+        allergies: [],
+        dietaryPreferences: [],
+        regionalCuisine: null,
+      });
+
+      const res = await service.searchFoods(userId, { q: 'fruits' });
+      expect(res.items).toHaveLength(1);
+      expect(res.items[0].name).toBe('Ripe Mango');
     });
   });
 

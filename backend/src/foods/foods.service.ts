@@ -84,7 +84,14 @@ export class FoodsService {
         const aliasMatch = item.aliases.some((alias) =>
           alias.toLowerCase().includes(searchText),
         );
-        if (!nameMatch && !aliasMatch) {
+        const categoryLabel = item.category.replace(/_/g, ' ').toLowerCase();
+        const singularQuery =
+          searchText.endsWith('s') && searchText.length > 3
+            ? searchText.slice(0, -1)
+            : searchText;
+        const categoryMatch =
+          singularQuery.length >= 3 && categoryLabel.includes(singularQuery);
+        if (!nameMatch && !aliasMatch && !categoryMatch) {
           return false;
         }
       }
