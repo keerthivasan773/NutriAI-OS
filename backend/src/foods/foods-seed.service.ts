@@ -43,40 +43,46 @@ export class FoodsSeedService implements OnModuleInit {
 
   async seedFoodCatalog(): Promise<number> {
     let seededCount = 0;
+    const CHUNK_SIZE = 8;
 
-    for (const item of FOOD_CATALOG_SEED) {
-      const packaged = PACKAGED_BARCODES_BY_SEED_KEY[item.seedKey];
-      const payload = {
-        createdByUserId: null,
-        name: item.name,
-        aliases: item.aliases,
-        cuisine: item.cuisine,
-        category: item.category,
-        barcode: packaged?.barcode ?? null,
-        barcodeSource: packaged ? 'SEED_PACKAGED' : null,
-        brandName: packaged?.brandName ?? null,
-        caloriesPer100g: item.caloriesPer100g,
-        proteinPer100g: item.proteinPer100g,
-        carbsPer100g: item.carbsPer100g,
-        fatPer100g: item.fatPer100g,
-        fiberPer100g: item.fiberPer100g,
-        sugarPer100g: item.sugarPer100g,
-        sodiumMgPer100g: item.sodiumMgPer100g,
-        allergens: [...item.allergens],
-        dietaryTags: [...item.dietaryTags],
-        commonServings: item.commonServings as unknown as Prisma.InputJsonValue,
-        isVerified: item.isVerified,
-      };
+    for (let i = 0; i < FOOD_CATALOG_SEED.length; i += CHUNK_SIZE) {
+      const batch = FOOD_CATALOG_SEED.slice(i, i + CHUNK_SIZE);
+      await Promise.all(
+        batch.map((item) => {
+          const packaged = PACKAGED_BARCODES_BY_SEED_KEY[item.seedKey];
+          const payload = {
+            createdByUserId: null,
+            name: item.name,
+            aliases: item.aliases,
+            cuisine: item.cuisine,
+            category: item.category,
+            barcode: packaged?.barcode ?? null,
+            barcodeSource: packaged ? 'SEED_PACKAGED' : null,
+            brandName: packaged?.brandName ?? null,
+            caloriesPer100g: item.caloriesPer100g,
+            proteinPer100g: item.proteinPer100g,
+            carbsPer100g: item.carbsPer100g,
+            fatPer100g: item.fatPer100g,
+            fiberPer100g: item.fiberPer100g,
+            sugarPer100g: item.sugarPer100g,
+            sodiumMgPer100g: item.sodiumMgPer100g,
+            allergens: [...item.allergens],
+            dietaryTags: [...item.dietaryTags],
+            commonServings: item.commonServings as unknown as Prisma.InputJsonValue,
+            isVerified: item.isVerified,
+          };
 
-      await this.prisma.foodCatalogItem.upsert({
-        where: { seedKey: item.seedKey },
-        update: payload,
-        create: {
-          seedKey: item.seedKey,
-          ...payload,
-        },
-      });
-      seededCount += 1;
+          return this.prisma.foodCatalogItem.upsert({
+            where: { seedKey: item.seedKey },
+            update: payload,
+            create: {
+              seedKey: item.seedKey,
+              ...payload,
+            },
+          });
+        }),
+      );
+      seededCount += batch.length;
     }
 
     this.logger.log(`Seeded/verified ${seededCount} global food catalog items`);

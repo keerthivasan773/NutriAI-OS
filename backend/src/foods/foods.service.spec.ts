@@ -5,6 +5,7 @@ import { FoodsSeedService } from './foods-seed.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { DietaryTag, FoodCuisine } from './domain/food.types';
 import { FOOD_CATALOG_SEED } from './data/food-catalog.seed';
+import { SOUTH_INDIAN_EXTRA_FOODS_SEED } from './data/south-indian-foods.seed';
 
 describe('FoodsService & FoodsSeedService', () => {
   let service: FoodsService;
@@ -77,8 +78,12 @@ describe('FoodsService & FoodsSeedService', () => {
   });
 
   describe('FoodsSeedService', () => {
-    it('contains ~68 verified foods across all 4 cuisines', () => {
-      expect(FOOD_CATALOG_SEED.length).toBeGreaterThanOrEqual(65);
+    it('contains verified foods across all 4 cuisines including expanded South Indian catalog', () => {
+      expect(FOOD_CATALOG_SEED.length).toBeGreaterThanOrEqual(150);
+      const southIndianCount = FOOD_CATALOG_SEED.filter(
+        (f) => f.cuisine === FoodCuisine.SOUTH_INDIAN,
+      ).length;
+      expect(southIndianCount).toBeGreaterThanOrEqual(100);
       const cuisines = new Set(FOOD_CATALOG_SEED.map((f) => f.cuisine));
       expect(cuisines).toEqual(
         new Set([
@@ -91,6 +96,32 @@ describe('FoodsService & FoodsSeedService', () => {
       expect(new Set(FOOD_CATALOG_SEED.map((f) => f.seedKey)).size).toBe(
         FOOD_CATALOG_SEED.length,
       );
+      const extraKeys = new Set(SOUTH_INDIAN_EXTRA_FOODS_SEED.map((f) => f.seedKey));
+      for (const item of FOOD_CATALOG_SEED) {
+        const availableCarbs = Math.max(
+          0,
+          item.carbsPer100g - (item.fiberPer100g ?? 0),
+        );
+        const atwaterAvailable =
+          item.proteinPer100g * 4 + availableCarbs * 4 + item.fatPer100g * 9;
+        const atwaterTotal =
+          item.proteinPer100g * 4 + item.carbsPer100g * 4 + item.fatPer100g * 9;
+        if (extraKeys.has(item.seedKey)) {
+          expect(
+            Math.abs(item.caloriesPer100g - atwaterTotal),
+          ).toBeLessThanOrEqual(18);
+        } else {
+          const minDiff = Math.min(
+            Math.abs(item.caloriesPer100g - atwaterTotal),
+            Math.abs(item.caloriesPer100g - atwaterAvailable),
+          );
+          expect(minDiff).toBeLessThanOrEqual(25);
+        }
+        expect(item.commonServings.length).toBeGreaterThanOrEqual(1);
+        expect(
+          item.commonServings.some((s) => s.grams > 0 && s.isDefault),
+        ).toBe(true);
+      }
     });
 
     it('skips auto-seeding in test environment during onModuleInit', async () => {

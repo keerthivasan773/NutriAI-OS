@@ -92,6 +92,7 @@ export function FoodSearchDrawer({
   const [respectProfile, setRespectProfile] = useState(false);
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [pageOffset, setPageOffset] = useState(0);
 
   const [selectedFood, setSelectedFood] = useState<FoodCatalogItem | null>(null);
   const [servingIndex, setServingIndex] = useState(0);
@@ -116,6 +117,7 @@ export function FoodSearchDrawer({
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedQuery(searchInput.trim().slice(0, 80));
+      setPageOffset(0);
     }, 250);
     return () => clearTimeout(timer);
   }, [searchInput]);
@@ -145,10 +147,10 @@ export function FoodSearchDrawer({
       recentOnly: activeTab === 'recent' ? true : undefined,
       customOnly: activeTab === 'custom' ? true : undefined,
       respectProfile: respectProfile || undefined,
-      limit: 30,
-      offset: 0,
+      limit: 50,
+      offset: pageOffset,
     };
-  }, [activeTab, indianFilter, debouncedQuery, dietaryTag, respectProfile]);
+  }, [activeTab, indianFilter, debouncedQuery, dietaryTag, respectProfile, pageOffset]);
 
   const searchQuery = useFoodSearch(queryParams, open);
   const toggleFavoriteMutation = useToggleFavoriteFoodMutation();
@@ -497,6 +499,7 @@ export function FoodSearchDrawer({
                   aria-selected={active}
                   onClick={() => {
                     setActiveTab(tab.id);
+                    setPageOffset(0);
                     setSelectedFood(null);
                   }}
                   className={cn(
@@ -517,9 +520,10 @@ export function FoodSearchDrawer({
             {activeTab === 'indian' && (
               <select
                 value={indianFilter}
-                onChange={(e) =>
-                  setIndianFilter(e.target.value as 'ALL_INDIAN' | FoodCuisine)
-                }
+                onChange={(e) => {
+                  setIndianFilter(e.target.value as 'ALL_INDIAN' | FoodCuisine);
+                  setPageOffset(0);
+                }}
                 aria-label="Indian regional cuisine filter"
                 className="min-h-[44px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-xs text-[var(--text-primary)]"
               >
@@ -532,7 +536,10 @@ export function FoodSearchDrawer({
 
             <select
               value={dietaryTag}
-              onChange={(e) => setDietaryTag(e.target.value)}
+              onChange={(e) => {
+                setDietaryTag(e.target.value);
+                setPageOffset(0);
+              }}
               aria-label="Dietary tag filter"
               className="min-h-[44px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-xs text-[var(--text-primary)]"
             >
@@ -547,7 +554,10 @@ export function FoodSearchDrawer({
             <button
               type="button"
               aria-pressed={respectProfile}
-              onClick={() => setRespectProfile((prev) => !prev)}
+              onClick={() => {
+                setRespectProfile((prev) => !prev);
+                setPageOffset(0);
+              }}
               className={cn(
                 'inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-medium',
                 respectProfile
@@ -759,6 +769,7 @@ export function FoodSearchDrawer({
               }
             />
           ) : (
+            <>
             <ul className="space-y-2" aria-label="Food search results">
               {items.map((food) => {
                 const defaultServing =
@@ -800,9 +811,9 @@ export function FoodSearchDrawer({
                           )}
                           {isCustom && <StatusBadge tone="info">Custom</StatusBadge>}
                         </div>
-                        {food.regionalName && (
+                        {(food.regionalName || food.aliases.length > 0) && (
                           <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                            {food.regionalName}
+                            {food.regionalName ?? food.aliases.slice(0, 3).join(' · ')}
                           </p>
                         )}
                         <p className="tabular-nums mt-1 text-xs text-[var(--text-secondary)]">
@@ -866,6 +877,37 @@ export function FoodSearchDrawer({
                 );
               })}
             </ul>
+            {(searchQuery.data?.meta.total ?? items.length) > items.length ||
+            pageOffset > 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Showing {pageOffset + 1}–{pageOffset + items.length} of{' '}
+                  {searchQuery.data?.meta.total ?? items.length} foods
+                </p>
+                <div className="flex items-center gap-2">
+                  <ActionButton
+                    type="button"
+                    variant="secondary"
+                    disabled={pageOffset === 0}
+                    onClick={() => setPageOffset((prev) => Math.max(0, prev - 50))}
+                  >
+                    Previous
+                  </ActionButton>
+                  <ActionButton
+                    type="button"
+                    variant="secondary"
+                    disabled={
+                      pageOffset + items.length >=
+                      (searchQuery.data?.meta.total ?? items.length)
+                    }
+                    onClick={() => setPageOffset((prev) => prev + 50)}
+                  >
+                    Next Page
+                  </ActionButton>
+                </div>
+              </div>
+            ) : null}
+            </>
           )}
         </div>
       </div>

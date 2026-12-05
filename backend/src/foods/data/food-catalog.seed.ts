@@ -1,4 +1,5 @@
 import { DietaryTag, FoodCatalogSeedItem, FoodCuisine } from '../domain/food.types';
+import { SOUTH_INDIAN_EXTRA_FOODS_SEED } from './south-indian-foods.seed';
 
 export const FOOD_CATALOG_SEED: FoodCatalogSeedItem[] = [
   // =========================================================================
@@ -1458,4 +1459,5 @@ export const FOOD_CATALOG_SEED: FoodCatalogSeedItem[] = [
     ],
     isVerified: true,
   },
+  ...SOUTH_INDIAN_EXTRA_FOODS_SEED,
 ];
