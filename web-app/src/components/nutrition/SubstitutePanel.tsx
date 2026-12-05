@@ -16,6 +16,7 @@ import {
   HonestEmptyState,
   StatusBadge,
 } from '@/components/ui/primitives';
+import { ModalViewportShell } from '@/components/ui/modal-shell';
 
 export interface SubstitutePanelProps {
   open: boolean;
@@ -58,14 +59,11 @@ export function SubstitutePanel({
   const data = subsQuery.data;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Macro-matched swaps for ${foodName}`}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 sm:items-center sm:p-4"
+    <ModalViewportShell
+      ariaLabel={`Macro-matched swaps for ${foodName}`}
+      panelClassName="max-w-xl"
     >
-      <div className="flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] sm:rounded-2xl">
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-3">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <ArrowLeftRight
@@ -215,7 +213,6 @@ export function SubstitutePanel({
             </>
           )}
         </div>
-      </div>
-    </div>
+    </ModalViewportShell>
   );
 }

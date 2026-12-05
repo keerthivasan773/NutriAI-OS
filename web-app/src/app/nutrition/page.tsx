@@ -10,6 +10,7 @@ import {
   Droplets,
   Mic,
   Plus,
+  Search,
   Utensils,
 } from 'lucide-react';
 import type {
@@ -70,6 +71,7 @@ export default function NutritionPage() {
 
   const [activeTab, setActiveTab] = useState<NutritionHubTab>('today');
   const [goalModalOpen, setGoalModalOpen] = useState(false);
+  const [searchFoodOpen, setSearchFoodOpen] = useState(false);
   const [photoScanOpen, setPhotoScanOpen] = useState(false);
   const [voiceLogOpen, setVoiceLogOpen] = useState(false);
   const [barcodeScanOpen, setBarcodeScanOpen] = useState(false);
@@ -247,6 +249,56 @@ export default function NutritionPage() {
           ) : (
             data && (
               <>
+                <SpecularCard className="space-y-2.5 p-3.5 sm:p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                        Quick Food Log
+                      </h2>
+                      <p className="text-xs text-[var(--text-secondary)]">
+                        Instant food search, AI photo scan, voice, or barcode
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <ActionButton
+                      type="button"
+                      onClick={() => setSearchFoodOpen(true)}
+                      className="w-full"
+                    >
+                      <Search className="h-4 w-4 shrink-0" />
+                      <span>Search Food</span>
+                    </ActionButton>
+                    <ActionButton
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setPhotoScanOpen(true)}
+                      className="w-full"
+                    >
+                      <Camera className="h-4 w-4 shrink-0" />
+                      <span>Photo Scan</span>
+                    </ActionButton>
+                    <ActionButton
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setVoiceLogOpen(true)}
+                      className="w-full"
+                    >
+                      <Mic className="h-4 w-4 shrink-0" />
+                      <span>Voice Log</span>
+                    </ActionButton>
+                    <ActionButton
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setBarcodeScanOpen(true)}
+                      className="w-full"
+                    >
+                      <Barcode className="h-4 w-4 shrink-0" />
+                      <span>Barcode</span>
+                    </ActionButton>
+                  </div>
+                </SpecularCard>
+
                 <MacroRingSummary
                   summary={data.summary}
                   goals={data.goals}
@@ -304,54 +356,14 @@ export default function NutritionPage() {
                   )}
                 </SpecularCard>
 
-                <SpecularCard className="space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                        Quick Multimodal Log
-                      </h2>
-                      <p className="text-xs text-[var(--text-secondary)]">
-                        Stage foods from photo, voice, or barcode — edit before saving
-                      </p>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    <ActionButton
-                      type="button"
-                      variant="secondary"
-                      onClick={() => setPhotoScanOpen(true)}
-                      className="w-full"
-                    >
-                      <Camera className="h-4 w-4 shrink-0" />
-                      <span>Photo Scan</span>
-                    </ActionButton>
-                    <ActionButton
-                      type="button"
-                      variant="secondary"
-                      onClick={() => setVoiceLogOpen(true)}
-                      className="w-full"
-                    >
-                      <Mic className="h-4 w-4 shrink-0" />
-                      <span>Voice Log</span>
-                    </ActionButton>
-                    <ActionButton
-                      type="button"
-                      variant="secondary"
-                      onClick={() => setBarcodeScanOpen(true)}
-                      className="w-full"
-                    >
-                      <Barcode className="h-4 w-4 shrink-0" />
-                      <span>Barcode</span>
-                    </ActionButton>
-                  </div>
-                </SpecularCard>
-
                 <MealBuilderForm
                   selectedDate={selectedDate}
                   mealType={composerMealType}
                   onMealTypeChange={setComposerMealType}
                   stagedFoods={stagedFoods}
                   onStagedFoodsChange={setStagedFoods}
+                  searchOpen={searchFoodOpen}
+                  onSearchOpenChange={setSearchFoodOpen}
                   swapNotice={swapNotice}
                   onClearSwapNotice={() => setSwapNotice(null)}
                 />

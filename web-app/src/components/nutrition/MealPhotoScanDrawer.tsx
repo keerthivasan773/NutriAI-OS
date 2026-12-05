@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { Camera, Check, Loader2, ShieldCheck, Trash2, Upload, X } from 'lucide-react';
 import { ActionButton, ErrorBanner, StatusBadge } from '@/components/ui/primitives';
+import { ModalViewportShell } from '@/components/ui/modal-shell';
 import { usePhase6Mutations } from '@/hooks/use-phase6';
 import { useLogMealMutation } from '@/hooks/use-nutrition';
 import {
@@ -219,31 +220,30 @@ export function MealPhotoScanDrawer({
   const totalFat = roundMacro(items.reduce((acc, i) => acc + (Number(i.fat) || 0), 0));
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="photo-scan-title"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 sm:items-center"
+    <ModalViewportShell
+      ariaLabelledBy="photo-scan-title"
+      panelClassName="max-w-xl"
     >
-      <div className="max-h-[92vh] w-full max-w-xl overflow-x-hidden overflow-y-auto rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 shadow-2xl space-y-4">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h2 id="photo-scan-title" className="text-base font-bold text-[var(--text-primary)]">
-              Meal Photo Scan
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)]">
-              EXIF/GPS stripped in memory · Always review &amp; edit before logging
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-label="Close photo scan modal"
-            onClick={onClose}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-          >
-            <X className="h-4 w-4" />
-          </button>
+      <div className="flex shrink-0 items-start justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3">
+        <div>
+          <h2 id="photo-scan-title" className="text-base font-bold text-[var(--text-primary)]">
+            Meal Photo Scan
+          </h2>
+          <p className="text-xs text-[var(--text-secondary)]">
+            EXIF/GPS stripped in memory · Always review &amp; edit before logging
+          </p>
         </div>
+        <button
+          type="button"
+          aria-label="Close photo scan modal"
+          onClick={onClose}
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
 
         <div className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
           <label
@@ -528,6 +528,6 @@ export function MealPhotoScanDrawer({
           </div>
         )}
       </div>
-    </div>
+    </ModalViewportShell>
   );
 }

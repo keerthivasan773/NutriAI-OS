@@ -44,6 +44,8 @@ export interface MealBuilderFormProps {
   onMealTypeChange?: (mealType: MealType) => void;
   stagedFoods?: StagedMealFood[];
   onStagedFoodsChange?: (foods: StagedMealFood[]) => void;
+  searchOpen?: boolean;
+  onSearchOpenChange?: (open: boolean) => void;
   swapNotice?: string | null;
   onClearSwapNotice?: () => void;
 }
@@ -61,6 +63,8 @@ export function MealBuilderForm({
   onMealTypeChange,
   stagedFoods: controlledStagedFoods,
   onStagedFoodsChange,
+  searchOpen: controlledSearchOpen,
+  onSearchOpenChange,
   swapNotice,
   onClearSwapNotice,
 }: MealBuilderFormProps) {
@@ -72,7 +76,9 @@ export function MealBuilderForm({
   const stagedFoods = controlledStagedFoods ?? internalFoods;
   const setStagedFoods = onStagedFoodsChange ?? setInternalFoods;
 
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [internalSearchOpen, setInternalSearchOpen] = useState(false);
+  const searchOpen = controlledSearchOpen ?? internalSearchOpen;
+  const setSearchOpen = onSearchOpenChange ?? setInternalSearchOpen;
   const [manualOpen, setManualOpen] = useState(false);
 
   const [manualName, setManualName] = useState('');

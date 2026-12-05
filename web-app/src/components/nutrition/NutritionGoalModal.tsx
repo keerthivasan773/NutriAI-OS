@@ -8,6 +8,7 @@ import {
 } from '@/lib/contracts/api';
 import { useUpdateNutritionGoalsMutation } from '@/hooks/use-nutrition';
 import { ActionButton } from '@/components/ui/primitives';
+import { ModalViewportShell } from '@/components/ui/modal-shell';
 
 export interface NutritionGoalModalProps {
   open: boolean;
@@ -229,13 +230,10 @@ export function NutritionGoalModal({
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Edit nutrition targets"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 sm:items-center sm:p-4"
+    <ModalViewportShell
+      ariaLabel="Edit nutrition targets"
+      panelClassName="max-w-lg overflow-y-auto"
     >
-      <div className="w-full max-w-lg overflow-hidden rounded-t-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] sm:rounded-2xl">
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
           <div>
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
@@ -261,7 +259,6 @@ export function NutritionGoalModal({
           selectedDate={selectedDate}
           onClose={onClose}
         />
-      </div>
-    </div>
+    </ModalViewportShell>
   );
 }

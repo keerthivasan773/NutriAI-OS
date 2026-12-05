@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Barcode, Camera, Check, Loader2, Plus, StopCircle, X } from 'lucide-react';
 import { ActionButton, ErrorBanner, StatusBadge } from '@/components/ui/primitives';
+import { ModalViewportShell } from '@/components/ui/modal-shell';
 import { usePhase6Mutations } from '@/hooks/use-phase6';
 import { ApiError, apiClient } from '@/lib/api/client';
 import type { BarcodeLookupResponse, FoodCuisine } from '@/lib/contracts/api';
@@ -221,31 +222,30 @@ export function BarcodeScannerDrawer({
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="barcode-scanner-title"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 sm:items-center"
+    <ModalViewportShell
+      ariaLabelledBy="barcode-scanner-title"
+      panelClassName="max-w-lg"
     >
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 shadow-2xl space-y-4">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h2 id="barcode-scanner-title" className="text-base font-bold text-[var(--text-primary)]">
-              Barcode Food Lookup
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Scan packaged EAN/UPC barcodes or type digits directly
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-label="Close barcode scanner"
-            onClick={handleClose}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-          >
-            <X className="h-4 w-4" />
-          </button>
+      <div className="flex shrink-0 items-start justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3">
+        <div>
+          <h2 id="barcode-scanner-title" className="text-base font-bold text-[var(--text-primary)]">
+            Barcode Food Lookup
+          </h2>
+          <p className="text-xs text-[var(--text-secondary)]">
+            Scan packaged EAN/UPC barcodes or type digits directly
+          </p>
         </div>
+        <button
+          type="button"
+          aria-label="Close barcode scanner"
+          onClick={handleClose}
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
 
         {cameraSupported && (
           <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
@@ -472,6 +472,6 @@ export function BarcodeScannerDrawer({
           </form>
         )}
       </div>
-    </div>
+    </ModalViewportShell>
   );
 }

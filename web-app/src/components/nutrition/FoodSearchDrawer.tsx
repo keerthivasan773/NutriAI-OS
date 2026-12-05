@@ -31,6 +31,7 @@ import {
   scaleCatalogFoodMacros,
 } from '@/lib/nutrition-math';
 import { cn } from '@/lib/utils';
+import { ModalViewportShell } from '@/components/ui/modal-shell';
 import {
   ActionButton,
   CardSkeleton,
@@ -198,6 +199,13 @@ export function FoodSearchDrawer({
   }
 
   function handleChooseFood(food: FoodCatalogItem) {
+    if (
+      typeof document !== 'undefined' &&
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement.tagName === 'INPUT'
+    ) {
+      document.activeElement.blur();
+    }
     setSelectedFood(food);
     const defaultIdx = food.commonServings.findIndex((s) => s.isDefault);
     setServingIndex(defaultIdx >= 0 ? defaultIdx : 0);
@@ -268,29 +276,24 @@ export function FoodSearchDrawer({
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 sm:items-center sm:p-4"
-    >
-      <div className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] sm:rounded-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-3">
+    <ModalViewportShell ariaLabel={title} panelClassName="max-w-2xl">
+      {/* Pinned Top Chrome (stays fixed & compact above mobile keyboard) */}
+      <div className="shrink-0 space-y-2.5 border-b border-[var(--border-subtle)] px-3.5 py-2.5 sm:px-4 sm:py-3">
+        <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <h2 className="truncate text-base font-semibold text-[var(--text-primary)]">
               {title}
             </h2>
-            <p className="text-[11px] text-[var(--text-secondary)]">
+            <p className="hidden text-[11px] text-[var(--text-secondary)] sm:block">
               Reference portion estimates · vary by home preparation
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <ActionButton
               type="button"
               variant="secondary"
               onClick={() => setShowCustomForm((prev) => !prev)}
-              className="px-3 text-xs"
+              className="px-2.5 text-xs sm:px-3"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Custom
@@ -306,8 +309,127 @@ export function FoodSearchDrawer({
           </div>
         </div>
 
-        {/* Scrollable Body */}
-        <div className="flex-1 space-y-4 overflow-y-auto p-4">
+        {/* Search Input */}
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            maxLength={80}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Search dal, paneer, idli, roti, oats, chicken..."
+            aria-label="Search food catalog"
+            className="min-h-[44px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-10 pr-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+          />
+          {searchInput && (
+            <button
+              type="button"
+              aria-label="Clear search query"
+              onClick={() => {
+                setSearchInput('');
+                setDebouncedQuery('');
+                setPageOffset(0);
+              }}
+              className="absolute right-1.5 top-1/2 inline-flex min-h-[36px] min-w-[36px] -translate-y-1/2 items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Compact Single-Row Scrollable Tabs */}
+        <div
+          className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&>*]:shrink-0"
+          role="tablist"
+          aria-label="Food catalog tabs"
+        >
+          {SEARCH_TABS.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  setPageOffset(0);
+                  setSelectedFood(null);
+                }}
+                className={cn(
+                  'min-h-[38px] rounded-xl border px-3 text-xs font-semibold transition-colors sm:min-h-[42px]',
+                  active
+                    ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                )}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Compact Single-Row Filter Strip */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&>*]:shrink-0">
+          {activeTab === 'indian' && (
+            <select
+              value={indianFilter}
+              onChange={(e) => {
+                setIndianFilter(e.target.value as 'ALL_INDIAN' | FoodCuisine);
+                setPageOffset(0);
+              }}
+              aria-label="Indian regional cuisine filter"
+              className="min-h-[38px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 text-xs text-[var(--text-primary)] sm:min-h-[42px] sm:px-3"
+            >
+              <option value="ALL_INDIAN">All Indian Cuisines</option>
+              <option value="NORTH_INDIAN">North Indian</option>
+              <option value="SOUTH_INDIAN">South Indian</option>
+              <option value="PAN_INDIAN">Pan-Indian</option>
+            </select>
+          )}
+
+          <select
+            value={dietaryTag}
+            onChange={(e) => {
+              setDietaryTag(e.target.value);
+              setPageOffset(0);
+            }}
+            aria-label="Dietary tag filter"
+            className="min-h-[38px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 text-xs text-[var(--text-primary)] sm:min-h-[42px] sm:px-3"
+          >
+            <option value="">All Dietary Tags</option>
+            {DIETARY_TAG_OPTIONS.map((tag) => (
+              <option key={tag} value={tag}>
+                {formatDietaryTagLabel(tag)}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            aria-pressed={respectProfile}
+            onClick={() => {
+              setRespectProfile((prev) => !prev);
+              setPageOffset(0);
+            }}
+            className={cn(
+              'inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 text-xs font-medium sm:min-h-[42px]',
+              respectProfile
+                ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]',
+            )}
+          >
+            {respectProfile && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+            Safe for my profile
+          </button>
+        </div>
+      </div>
+
+      {/* Scrollable Results & Controls Area */}
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3.5 sm:space-y-4 sm:p-4">
           {showCustomForm && (
             <form
               onSubmit={handleCreateCustomFood}
@@ -469,106 +591,6 @@ export function FoodSearchDrawer({
               </div>
             </form>
           )}
-
-          {/* Search Input */}
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              maxLength={80}
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search dal, paneer, idli, roti, oats, chicken..."
-              aria-label="Search food catalog"
-              className="min-h-[44px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-10 pr-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
-            />
-          </div>
-
-          {/* 5 Search Tabs */}
-          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Food catalog tabs">
-            {SEARCH_TABS.map((tab) => {
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => {
-                    setActiveTab(tab.id);
-                    setPageOffset(0);
-                    setSelectedFood(null);
-                  }}
-                  className={cn(
-                    'min-h-[44px] rounded-xl border px-3 text-xs font-semibold transition-colors',
-                    active
-                      ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
-                  )}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Indian Regional Sub-Filter & Dietary Filters */}
-          <div className="flex flex-wrap items-center gap-2">
-            {activeTab === 'indian' && (
-              <select
-                value={indianFilter}
-                onChange={(e) => {
-                  setIndianFilter(e.target.value as 'ALL_INDIAN' | FoodCuisine);
-                  setPageOffset(0);
-                }}
-                aria-label="Indian regional cuisine filter"
-                className="min-h-[44px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-xs text-[var(--text-primary)]"
-              >
-                <option value="ALL_INDIAN">All Indian Cuisines</option>
-                <option value="NORTH_INDIAN">North Indian</option>
-                <option value="SOUTH_INDIAN">South Indian</option>
-                <option value="PAN_INDIAN">Pan-Indian</option>
-              </select>
-            )}
-
-            <select
-              value={dietaryTag}
-              onChange={(e) => {
-                setDietaryTag(e.target.value);
-                setPageOffset(0);
-              }}
-              aria-label="Dietary tag filter"
-              className="min-h-[44px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-xs text-[var(--text-primary)]"
-            >
-              <option value="">All Dietary Tags</option>
-              {DIETARY_TAG_OPTIONS.map((tag) => (
-                <option key={tag} value={tag}>
-                  {formatDietaryTagLabel(tag)}
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="button"
-              aria-pressed={respectProfile}
-              onClick={() => {
-                setRespectProfile((prev) => !prev);
-                setPageOffset(0);
-              }}
-              className={cn(
-                'inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-medium',
-                respectProfile
-                  ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]',
-              )}
-            >
-              {respectProfile && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
-              Safe for my profile
-            </button>
-          </div>
 
           {/* Portion & Quantity Picker for Selected Food */}
           {selectedFood && scaledPreview && (
@@ -909,8 +931,7 @@ export function FoodSearchDrawer({
             ) : null}
             </>
           )}
-        </div>
       </div>
-    </div>
+    </ModalViewportShell>
   );
 }
