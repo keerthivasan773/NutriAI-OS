@@ -301,23 +301,30 @@ export async function readSessionCookies() {
   return { accessToken, refreshToken, user };
 }
 
-export function isJwtExpired(token: string, clockSkewSeconds = 10): boolean {
+export function getJwtExpiryMs(token: string): number | null {
   const parts = token.split('.');
   if (parts.length !== 3 || !parts[1]) {
-    return true;
+    return null;
   }
 
   try {
     const payloadJson = Buffer.from(parts[1], 'base64url').toString('utf8');
     const payload = JSON.parse(payloadJson) as { exp?: unknown };
     if (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp)) {
-      return true;
+      return null;
     }
-    const nowSeconds = Math.floor(Date.now() / 1000);
-    return nowSeconds >= payload.exp - clockSkewSeconds;
+    return payload.exp * 1000;
   } catch {
+    return null;
+  }
+}
+
+export function isJwtExpired(token: string, clockSkewSeconds = 10): boolean {
+  const expiryMs = getJwtExpiryMs(token);
+  if (expiryMs === null) {
     return true;
   }
+  return Date.now() >= expiryMs - clockSkewSeconds * 1000;
 }
 
 export function validateCsrfOrigin(request: NextRequest): NextResponse | null {
@@ -508,6 +515,7 @@ export async function refreshTokensWithBackend(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refreshToken }),
         cache: 'no-store',
+        signal: AbortSignal.timeout(15_000),
       });
 
       if (!res.ok) {

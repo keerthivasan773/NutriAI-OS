@@ -228,6 +228,7 @@ export const ResendChallengeResponseSchema = z.object({
 export const SessionResponseSchema = z.object({
   authenticated: z.boolean(),
   user: SessionUserSchema.nullable().optional(),
+  expiresAtMs: z.number().nullable().optional(),
 });
 
 export const BodyMeasurementSchema = z.object({

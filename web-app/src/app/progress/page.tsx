@@ -67,12 +67,28 @@ export default function ProgressPage() {
   useUserProfile(authenticated);
 
   const weightQuery = useWeightTrendQuery('30d', authenticated);
-  const measurementsQuery = useMeasurementsQuery(authenticated);
-  const photosQuery = useProgressPhotosQuery(angleFilter, authenticated);
-  const activityQuery = useDailyActivityQuery(selectedDate, authenticated);
-  const habitsQuery = useDailyHabitsQuery(selectedDate, authenticated);
-  const recoveryQuery = useDailyRecoveryQuery(selectedDate, authenticated);
-  const googleFitStatusQuery = useGoogleFitStatusQuery(authenticated);
+  const measurementsQuery = useMeasurementsQuery(
+    authenticated && activeTab === 'body',
+  );
+  const photosQuery = useProgressPhotosQuery(
+    angleFilter,
+    authenticated && activeTab === 'photos',
+  );
+  const activityQuery = useDailyActivityQuery(
+    selectedDate,
+    authenticated && activeTab === 'activity',
+  );
+  const habitsQuery = useDailyHabitsQuery(
+    selectedDate,
+    authenticated && activeTab === 'recovery',
+  );
+  const recoveryQuery = useDailyRecoveryQuery(
+    selectedDate,
+    authenticated && activeTab === 'recovery',
+  );
+  const googleFitStatusQuery = useGoogleFitStatusQuery(
+    authenticated && activeTab === 'activity',
+  );
   const phase6Mutations = usePhase6Mutations();
   const { prsQuery, historyQuery } = useWorkoutsData(
     selectedDate,

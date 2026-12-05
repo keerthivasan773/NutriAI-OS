@@ -6,6 +6,11 @@ import { Camera, Check, Loader2, ShieldCheck, Trash2, Upload, X } from 'lucide-r
 import { ActionButton, ErrorBanner, StatusBadge } from '@/components/ui/primitives';
 import { usePhase6Mutations } from '@/hooks/use-phase6';
 import { useLogMealMutation } from '@/hooks/use-nutrition';
+import {
+  needsMealPhotoPreparation,
+  prepareMealPhotoUpload,
+  validateMealPhotoFile,
+} from '@/lib/image-compression';
 import type { MealType } from '@/lib/contracts/api';
 import { CANONICAL_MEAL_SLOTS, formatMealTypeLabel, roundMacro } from '@/lib/nutrition-math';
 import type { StagedMealFood } from '@/components/nutrition/MealBuilderForm';
@@ -22,9 +27,6 @@ interface EditableDetectedItem {
   confidence: number;
   catalogItemId?: string | null;
 }
-
-const MAX_MEAL_PHOTO_BYTES = 5 * 1024 * 1024;
-const ALLOWED_IMAGE_MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 export function MealPhotoScanDrawer({
   open,
@@ -46,6 +48,7 @@ export function MealPhotoScanDrawer({
 
   const [file, setFile] = useState<File | null>(null);
   const [mealHint, setMealHint] = useState('');
+  const [isPreparingPhoto, setIsPreparingPhoto] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [clientError, setClientError] = useState<string | null>(null);
   const [selectedMealType, setSelectedMealType] = useState<MealType | null>(null);
@@ -82,12 +85,9 @@ export function MealPhotoScanDrawer({
     setClientError(null);
     const chosen = e.target.files?.[0] ?? null;
     if (!chosen) return;
-    if (!ALLOWED_IMAGE_MIME.has(chosen.type)) {
-      setClientError('Only JPEG, PNG, or WebP meal photos are supported.');
-      return;
-    }
-    if (chosen.size > MAX_MEAL_PHOTO_BYTES) {
-      setClientError('Photo exceeds 5 MB upload limit. Please select a smaller image.');
+    const validationError = validateMealPhotoFile(chosen);
+    if (validationError) {
+      setClientError(validationError);
       return;
     }
     if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -104,8 +104,16 @@ export function MealPhotoScanDrawer({
     }
     setClientError(null);
     try {
+      let preparedFile = file;
+      if (needsMealPhotoPreparation(file)) {
+        setIsPreparingPhoto(true);
+        preparedFile = await prepareMealPhotoUpload(file);
+        setIsPreparingPhoto(false);
+      }
       const res = await analyzeMealPhoto.mutateAsync(
-        mealHint.trim() ? { file, mealHint: mealHint.trim() } : file,
+        mealHint.trim()
+          ? { file: preparedFile, mealHint: mealHint.trim() }
+          : preparedFile,
       );
       const slot = CANONICAL_MEAL_SLOTS.includes(res.mealType as MealType)
         ? (res.mealType as MealType)
@@ -136,6 +144,7 @@ export function MealPhotoScanDrawer({
         })),
       );
     } catch (err) {
+      setIsPreparingPhoto(false);
       setClientError(
         err instanceof Error ? err.message : 'Unable to analyze meal photograph.',
       );
@@ -242,11 +251,13 @@ export function MealPhotoScanDrawer({
             className="flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
           >
             <Camera className="h-4 w-4 text-[var(--accent-primary)]" />
-            <span>{file ? file.name : 'Choose or capture meal photo (JPEG, PNG, WebP · max 5 MB)'}</span>
+            <span>
+              {file ? file.name : 'Choose or capture meal photo (JPEG, PNG, WebP · auto-optimized)'}
+            </span>
             <input
               id="meal-photo-input"
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/jpeg,image/jpg,image/png,image/webp"
               capture="environment"
               onChange={handleFileChange}
               className="sr-only"
@@ -287,10 +298,10 @@ export function MealPhotoScanDrawer({
           <ActionButton
             type="button"
             onClick={handleAnalyze}
-            disabled={!file || analyzeMealPhoto.isPending}
+            disabled={!file || isPreparingPhoto || analyzeMealPhoto.isPending}
             className="w-full"
           >
-            {analyzeMealPhoto.isPending ? (
+            {isPreparingPhoto || analyzeMealPhoto.isPending ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
                 Analyzing photo...

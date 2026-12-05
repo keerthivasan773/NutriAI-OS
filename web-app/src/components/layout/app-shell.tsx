@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 import { useAppStore } from '@/stores/app-store';
 import { usePwaInstall } from '@/components/providers';
 import { useSession } from '@/hooks/use-session';
+import { nutriApi } from '@/lib/api/client';
 import { PageTransition } from '@/components/ui/motion-primitives';
 import { SleepAlarmManager } from '@/components/notifications/SleepAlarmManager';
 
@@ -37,6 +38,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const toggleTheme = useAppStore((s) => s.toggleTheme);
   const { canInstall, promptInstall } = usePwaInstall();
   const { authenticated, user } = useSession();
+
+  const handleToggleTheme = () => {
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    toggleTheme();
+    if (authenticated) {
+      void nutriApi
+        .updateUserProfile({
+          themePreference: nextTheme === 'light' ? 'LIGHT' : 'DARK',
+        })
+        .catch(() => {});
+    }
+  };
 
   const isAuthScreen =
     pathname === '/login' ||
@@ -151,7 +164,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
               <button
                 type="button"
-                onClick={toggleTheme}
+                onClick={handleToggleTheme}
                 aria-label={
                   theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
                 }

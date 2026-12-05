@@ -1,4 +1,9 @@
-import { Injectable, Logger, ServiceUnavailableException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+  BadRequestException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GoogleGenAI } from '@google/genai';
 import {
@@ -17,17 +22,27 @@ export class GeminiProvider implements LlmProvider {
   constructor(private readonly configService: ConfigService) {
     const apiKey = this.configService.get<string>('GEMINI_API_KEY')?.trim();
     this.modelName =
-      this.configService.get<string>('GEMINI_MODEL')?.trim() || 'gemini-3.5-flash-lite';
+      this.configService.get<string>('GEMINI_MODEL')?.trim() ||
+      'gemini-3.8-flash';
 
     if (apiKey && apiKey.length > 0) {
       try {
-        this.aiClient = new GoogleGenAI({ apiKey });
-        this.logger.log(`GeminiProvider initialized with model: ${this.modelName}`);
+        this.aiClient = new GoogleGenAI({
+          apiKey,
+          httpOptions: { timeout: 14_000 },
+        });
+        this.logger.log(
+          `GeminiProvider initialized with model: ${this.modelName}`,
+        );
       } catch (err) {
-        this.logger.error(`Failed to initialize GoogleGenAI client: ${this.formatError(err)}`);
+        this.logger.error(
+          `Failed to initialize GoogleGenAI client: ${this.formatError(err)}`,
+        );
       }
     } else {
-      this.logger.warn('GEMINI_API_KEY is not configured. GeminiProvider is in fallback mode.');
+      this.logger.warn(
+        'GEMINI_API_KEY is not configured. GeminiProvider is in fallback mode.',
+      );
     }
   }
 
@@ -42,7 +57,8 @@ export class GeminiProvider implements LlmProvider {
       error?: { code?: number; status?: string; message?: string };
     };
     const status = errObj.status ?? errObj.error?.code ?? errObj.code;
-    const rawMessage = errObj.message || errObj.error?.message || JSON.stringify(errObj);
+    const rawMessage =
+      errObj.message || errObj.error?.message || JSON.stringify(errObj);
     const sanitized = String(rawMessage)
       .replace(/AIza[0-9A-Za-z_-]{10,}/g, '[REDACTED_KEY]')
       .replace(/\s+/g, ' ')
@@ -51,7 +67,10 @@ export class GeminiProvider implements LlmProvider {
   }
 
   private buildRequestConfig(
-    options: Pick<GenerateStructuredTextOptions, 'systemInstruction' | 'jsonSchema' | 'temperature'>,
+    options: Pick<
+      GenerateStructuredTextOptions,
+      'systemInstruction' | 'jsonSchema' | 'temperature'
+    >,
     defaultTemperature: number,
   ): Record<string, unknown> {
     const config: Record<string, unknown> = {
@@ -69,9 +88,38 @@ export class GeminiProvider implements LlmProvider {
     if (!error || typeof error !== 'object') {
       return false;
     }
-    const errObj = error as { status?: number; error?: { code?: number } };
+    const errObj = error as {
+      name?: string;
+      status?: number;
+      message?: string;
+      error?: { code?: number; message?: string };
+    };
     const status = errObj.status ?? errObj.error?.code;
-    return status === 404 || status === 429 || status === 503;
+    if (
+      status === 404 ||
+      status === 429 ||
+      status === 500 ||
+      status === 502 ||
+      status === 503 ||
+      status === 504
+    ) {
+      return true;
+    }
+    if (errObj.name === 'AbortError' || errObj.name === 'TimeoutError') {
+      return true;
+    }
+    const msg = String(
+      errObj.message ?? errObj.error?.message ?? '',
+    ).toLowerCase();
+    return (
+      msg.includes('timed out') ||
+      msg.includes('timeout') ||
+      msg.includes('etimedout') ||
+      msg.includes('unavailable') ||
+      msg.includes('high demand') ||
+      msg.includes('overloaded') ||
+      msg.includes('503')
+    );
   }
 
   private async generateWithFallback(
@@ -81,8 +129,8 @@ export class GeminiProvider implements LlmProvider {
     const candidates = Array.from(
       new Set([
         this.modelName,
-        'gemini-3.5-flash-lite',
         'gemini-3.8-flash',
+        'gemini-3.5-flash-lite',
         'gemini-2.5-flash',
       ]),
     );
@@ -101,7 +149,9 @@ export class GeminiProvider implements LlmProvider {
         if (!this.isRetryableModelError(err)) {
           throw err;
         }
-        this.logger.warn(`Gemini model ${model} failed (${this.formatError(err)}), trying fallback`);
+        this.logger.warn(
+          `Gemini model ${model} failed (${this.formatError(err)}), trying fallback`,
+        );
       }
     }
 
@@ -112,13 +162,18 @@ export class GeminiProvider implements LlmProvider {
     options: GenerateStructuredTextOptions,
   ): Promise<LlmResponse<T>> {
     if (!this.aiClient) {
-      throw new ServiceUnavailableException('AI Provider is not configured (missing API Key)');
+      throw new ServiceUnavailableException(
+        'AI Provider is not configured (missing API Key)',
+      );
     }
 
     const startTime = Date.now();
     try {
       const config = this.buildRequestConfig(options, 0.2);
-      const { response, modelUsed } = await this.generateWithFallback(options.prompt, config);
+      const { response, modelUsed } = await this.generateWithFallback(
+        options.prompt,
+        config,
+      );
 
       const durationMs = Date.now() - startTime;
       const rawText = response.text || '{}';
@@ -127,8 +182,12 @@ export class GeminiProvider implements LlmProvider {
       try {
         parsedData = JSON.parse(rawText) as T;
       } catch (e) {
-        this.logger.error(`Failed to parse structured JSON from Gemini: ${rawText}`);
-        throw new BadRequestException('AI provider returned malformed JSON payload');
+        this.logger.error(
+          `Failed to parse structured JSON from Gemini: ${rawText}`,
+        );
+        throw new BadRequestException(
+          'AI provider returned malformed JSON payload',
+        );
       }
 
       return {
@@ -140,13 +199,18 @@ export class GeminiProvider implements LlmProvider {
         modelName: modelUsed,
       };
     } catch (error: any) {
-      if (error instanceof BadRequestException || error instanceof ServiceUnavailableException) {
+      if (
+        error instanceof BadRequestException ||
+        error instanceof ServiceUnavailableException
+      ) {
         throw error;
       }
       this.logger.error(
         `Gemini generateContent error (${this.modelName}): ${this.formatError(error)}`,
       );
-      throw new ServiceUnavailableException('AI text generation service encountered an error');
+      throw new ServiceUnavailableException(
+        'AI text generation service encountered an error',
+      );
     }
   }
 
@@ -154,7 +218,9 @@ export class GeminiProvider implements LlmProvider {
     options: VisionAnalysisOptions,
   ): Promise<LlmResponse<T>> {
     if (!this.aiClient) {
-      throw new ServiceUnavailableException('AI Provider is not configured (missing API Key)');
+      throw new ServiceUnavailableException(
+        'AI Provider is not configured (missing API Key)',
+      );
     }
 
     const startTime = Date.now();
@@ -180,8 +246,12 @@ export class GeminiProvider implements LlmProvider {
       try {
         parsedData = JSON.parse(rawText) as T;
       } catch (e) {
-        this.logger.error(`Failed to parse structured JSON from Gemini vision: ${rawText}`);
-        throw new BadRequestException('AI provider returned malformed JSON payload');
+        this.logger.error(
+          `Failed to parse structured JSON from Gemini vision: ${rawText}`,
+        );
+        throw new BadRequestException(
+          'AI provider returned malformed JSON payload',
+        );
       }
 
       return {
@@ -193,13 +263,18 @@ export class GeminiProvider implements LlmProvider {
         modelName: modelUsed,
       };
     } catch (error: any) {
-      if (error instanceof BadRequestException || error instanceof ServiceUnavailableException) {
+      if (
+        error instanceof BadRequestException ||
+        error instanceof ServiceUnavailableException
+      ) {
         throw error;
       }
       this.logger.error(
         `Gemini vision analyzeImage error (${this.modelName}): ${this.formatError(error)}`,
       );
-      throw new ServiceUnavailableException('AI image analysis service encountered an error');
+      throw new ServiceUnavailableException(
+        'AI image analysis service encountered an error',
+      );
     }
   }
 }

@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+
+export const preferredRegion = 'iad1';
+export const maxDuration = 60;
 import {
   attachAuthChallengeCookie,
   attachAuthCookies,
@@ -70,7 +73,7 @@ export async function GET(request: NextRequest) {
         code_verifier: verifiedTx.codeVerifier,
       }).toString(),
       cache: 'no-store',
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(20_000),
     });
 
     const tokenPayload = (await tokenRes.json().catch(() => ({}))) as {
@@ -85,7 +88,7 @@ export async function GET(request: NextRequest) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ idToken: tokenPayload.id_token }),
       cache: 'no-store',
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(25_000),
     });
 
     const backendData = await backendRes.json().catch(() => ({}));

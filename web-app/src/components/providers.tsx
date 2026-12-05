@@ -54,8 +54,20 @@ export function Providers({ children }: { children: React.ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 30_000,
-            retry: 1,
+            staleTime: 120_000,
+            gcTime: 600_000,
+            retry: (failureCount, error) => {
+              const status = (error as { status?: number } | null)?.status;
+              if (
+                typeof status === 'number' &&
+                status >= 400 &&
+                status < 500 &&
+                status !== 429
+              ) {
+                return false;
+              }
+              return failureCount < 1;
+            },
             refetchOnWindowFocus: false,
           },
         },

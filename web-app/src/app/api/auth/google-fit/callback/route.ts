@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+
+export const preferredRegion = 'iad1';
+export const maxDuration = 60;
 import {
   attachAuthCookies,
   getBackendBaseUrl,

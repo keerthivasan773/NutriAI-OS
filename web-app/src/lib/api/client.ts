@@ -136,26 +136,98 @@ function unwrapDataEnvelope(raw: unknown): unknown {
   return raw;
 }
 
+let cachedSessionExpiresAtMs: number | null = null;
+let inFlightSessionRefresh: Promise<boolean> | null = null;
+
+export function resetClientSessionSyncForTests() {
+  cachedSessionExpiresAtMs = null;
+  inFlightSessionRefresh = null;
+}
+
+async function ensureFreshSession(): Promise<boolean> {
+  if (inFlightSessionRefresh) {
+    return inFlightSessionRefresh;
+  }
+
+  inFlightSessionRefresh = (async () => {
+    try {
+      const res = await fetch('/api/auth/session', {
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
+      });
+      if (!res.ok) {
+        return false;
+      }
+      const raw = (await res.json().catch(() => null)) as {
+        authenticated?: boolean;
+        expiresAtMs?: number | null;
+      } | null;
+      if (raw?.authenticated && typeof raw.expiresAtMs === 'number') {
+        cachedSessionExpiresAtMs = raw.expiresAtMs;
+        return true;
+      }
+      if (raw?.authenticated) {
+        return true;
+      }
+      cachedSessionExpiresAtMs = null;
+      return false;
+    } catch {
+      return false;
+    } finally {
+      inFlightSessionRefresh = null;
+    }
+  })();
+
+  return inFlightSessionRefresh;
+}
+
 async function requestJson<T>(
   url: string,
   schema: z.ZodType<T>,
   init?: RequestInit,
   options?: { unwrapEnvelope?: boolean },
 ): Promise<T> {
+  const isProtectedProxyCall =
+    url.startsWith('/api/v1/') && !url.startsWith('/api/v1/auth/');
+
+  if (url === '/api/v1/auth/logout') {
+    cachedSessionExpiresAtMs = null;
+  } else if (isProtectedProxyCall) {
+    if (inFlightSessionRefresh) {
+      await inFlightSessionRefresh;
+    } else if (
+      cachedSessionExpiresAtMs !== null &&
+      Date.now() >= cachedSessionExpiresAtMs - 30_000
+    ) {
+      await ensureFreshSession();
+    }
+  }
+
   const isFormData =
     typeof FormData !== 'undefined' && init?.body instanceof FormData;
   const baseHeaders: Record<string, string> = isFormData
     ? {}
     : { 'Content-Type': 'application/json' };
 
-  const res = await fetch(url, {
-    ...init,
-    credentials: 'same-origin',
-    headers: {
-      ...baseHeaders,
-      ...(init?.headers ?? {}),
-    },
-  });
+  const executeFetch = () =>
+    fetch(url, {
+      ...init,
+      credentials: 'same-origin',
+      headers: {
+        ...baseHeaders,
+        ...(init?.headers ?? {}),
+      },
+    });
+
+  let res = await executeFetch();
+
+  if (res.status === 401 && isProtectedProxyCall) {
+    const refreshed = await ensureFreshSession();
+    if (refreshed) {
+      res = await executeFetch();
+    }
+  }
 
   const raw = await res.json().catch(() => null);
   if (!res.ok) {
@@ -167,6 +239,21 @@ async function requestJson<T>(
       ? errMessage.join(', ')
       : String(errMessage);
     throw new ApiError(messageText, res.status, raw?.error?.code);
+  }
+
+  if (url === '/api/auth/session' && raw && typeof raw === 'object') {
+    const sessionRaw = raw as {
+      authenticated?: unknown;
+      expiresAtMs?: unknown;
+    };
+    if (
+      sessionRaw.authenticated === true &&
+      typeof sessionRaw.expiresAtMs === 'number'
+    ) {
+      cachedSessionExpiresAtMs = sessionRaw.expiresAtMs;
+    } else if (sessionRaw.authenticated === false) {
+      cachedSessionExpiresAtMs = null;
+    }
   }
 
   const payload = options?.unwrapEnvelope ? unwrapDataEnvelope(raw) : raw;

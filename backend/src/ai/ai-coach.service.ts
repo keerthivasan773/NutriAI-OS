@@ -1,17 +1,78 @@
-import {
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CoachMessageRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { formatUtcYyyyMmDd, parseStrictUtcCalendarDate } from '../common/utils/date.util';
+import {
+  formatUtcYyyyMmDd,
+  parseStrictUtcCalendarDate,
+} from '../common/utils/date.util';
 import { AiService } from './ai.service';
+import {
+  COACH_CHAT_RESPONSE_SCHEMA,
+  WORKOUT_ASSIST_RESPONSE_SCHEMA,
+} from './domain/structured-schemas';
 import {
   CreateCoachThreadDto,
   SendCoachMessageDto,
   WorkoutAssistMode,
   WorkoutAssistRequestDto,
 } from './dto/phase5-ai.dto';
+
+const EQUIPMENT_ALIASES: Record<string, string> = {
+  DUMBBELL: 'DUMBBELLS',
+  DUMBBELLS: 'DUMBBELLS',
+  BARBELL: 'BARBELL',
+  BARBELLS: 'BARBELL',
+  KETTLEBELL: 'KETTLEBELL',
+  KETTLEBELLS: 'KETTLEBELL',
+  CABLE: 'CABLE_MACHINE',
+  CABLES: 'CABLE_MACHINE',
+  CABLE_MACHINE: 'CABLE_MACHINE',
+  CABLE_MACHINES: 'CABLE_MACHINE',
+  CARDIO: 'CARDIO_MACHINE',
+  CARDIO_MACHINE: 'CARDIO_MACHINE',
+  CARDIO_MACHINES: 'CARDIO_MACHINE',
+  PULL_UP: 'PULL_UP_BAR',
+  PULLUP: 'PULL_UP_BAR',
+  PULLUPS: 'PULL_UP_BAR',
+  PULL_UPS: 'PULL_UP_BAR',
+  PULL_UP_BAR: 'PULL_UP_BAR',
+  BAND: 'RESISTANCE_BANDS',
+  BANDS: 'RESISTANCE_BANDS',
+  RESISTANCE_BAND: 'RESISTANCE_BANDS',
+  RESISTANCE_BANDS: 'RESISTANCE_BANDS',
+  RACK: 'SQUAT_RACK',
+  SQUAT_RACK: 'SQUAT_RACK',
+  SQUAT_RACKS: 'SQUAT_RACK',
+  BW: 'BODYWEIGHT',
+  NONE: 'BODYWEIGHT',
+  BODYWEIGHT: 'BODYWEIGHT',
+};
+
+function normalizeEquipmentFilter(
+  equipmentAvailable?: string[],
+): string[] | null {
+  if (!equipmentAvailable || equipmentAvailable.length === 0) {
+    return null;
+  }
+  const normalized: string[] = [];
+  for (const raw of equipmentAvailable) {
+    const token = raw
+      .trim()
+      .toUpperCase()
+      .replace(/[\s-]+/g, '_');
+    if (!token) continue;
+    if (
+      token === 'ALL' ||
+      token === 'ANY' ||
+      token === 'FULL_GYM' ||
+      token === 'GYM'
+    ) {
+      return null;
+    }
+    normalized.push(EQUIPMENT_ALIASES[token] ?? token);
+  }
+  return normalized.length > 0 ? Array.from(new Set(normalized)) : null;
+}
 
 export interface ContextCitation {
   source: string;
@@ -56,7 +117,9 @@ export class AiCoachService {
   async createThread(userId: string, dto: CreateCoachThreadDto) {
     const title =
       dto.title?.trim() ||
-      (dto.initialMessage ? dto.initialMessage.trim().slice(0, 64) : 'Transformation Coaching');
+      (dto.initialMessage
+        ? dto.initialMessage.trim().slice(0, 64)
+        : 'Transformation Coaching');
 
     const thread = await this.prisma.coachThread.create({
       data: {
@@ -77,14 +140,21 @@ export class AiCoachService {
       };
     }
 
-    const firstTurn = await this.sendMessage(userId, thread.id, {
-      content: dto.initialMessage,
-    });
+    try {
+      const firstTurn = await this.sendMessage(userId, thread.id, {
+        content: dto.initialMessage,
+      });
 
-    return {
-      thread: firstTurn.thread,
-      messages: [firstTurn.userMessage, firstTurn.assistantMessage],
-    };
+      return {
+        thread: firstTurn.thread,
+        messages: [firstTurn.userMessage, firstTurn.assistantMessage],
+      };
+    } catch (error) {
+      await this.prisma.coachThread
+        .delete({ where: { id: thread.id } })
+        .catch(() => undefined);
+      throw error;
+    }
   }
 
   async getThread(userId: string, threadId: string) {
@@ -191,13 +261,19 @@ export class AiCoachService {
     ]);
 
     const remainingCalories = nutritionGoal
-      ? Math.max(0, Math.round(nutritionGoal.calories - (todayDailyNutrition?.calories ?? 0)))
+      ? Math.max(
+          0,
+          Math.round(
+            nutritionGoal.calories - (todayDailyNutrition?.calories ?? 0),
+          ),
+        )
       : null;
 
     const avgSteps7d =
       recentActivity.length > 0
         ? Math.round(
-            recentActivity.reduce((acc, a) => acc + a.steps, 0) / recentActivity.length,
+            recentActivity.reduce((acc, a) => acc + a.steps, 0) /
+              recentActivity.length,
           )
         : null;
 
@@ -341,23 +417,29 @@ STRICT SECURITY & EPISTEMIC RULES:
     }>(userId, 'COACH_CHAT', {
       prompt,
       systemInstruction,
+      jsonSchema: COACH_CHAT_RESPONSE_SCHEMA as Record<string, any>,
       taskType: 'COACH_CHAT',
     });
 
     const rawReply =
-      typeof llmRes.data?.reply === 'string' && llmRes.data.reply.trim().length > 0
+      typeof llmRes.data?.reply === 'string' &&
+      llmRes.data.reply.trim().length > 0
         ? llmRes.data.reply.trim().slice(0, 3000)
         : 'I reviewed your recent logged metrics. Continue consistent protein intake, step counts, and recovery tracking to build trend clarity.';
 
     const actionItems = Array.isArray(llmRes.data?.actionItems)
       ? llmRes.data.actionItems
-          .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+          .filter(
+            (s): s is string => typeof s === 'string' && s.trim().length > 0,
+          )
           .slice(0, 4)
       : [];
 
     const suggestedFollowUps = Array.isArray(llmRes.data?.suggestedFollowUps)
       ? llmRes.data.suggestedFollowUps
-          .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+          .filter(
+            (s): s is string => typeof s === 'string' && s.trim().length > 0,
+          )
           .slice(0, 3)
       : [
           'What should I eat for dinner?',
@@ -433,6 +515,10 @@ STRICT SECURITY & EPISTEMIC RULES:
   }
 
   async workoutAssist(userId: string, dto: WorkoutAssistRequestDto) {
+    const normalizedEquipment = normalizeEquipmentFilter(
+      dto.equipmentAvailable,
+    );
+
     const [activePlan, latestRecovery, catalogMatches, personalRecords] =
       await Promise.all([
         this.prisma.workoutPlan.findFirst({
@@ -453,18 +539,28 @@ STRICT SECURITY & EPISTEMIC RULES:
         this.prisma.exerciseCatalogItem.findMany({
           where: {
             OR: [{ createdByUserId: null }, { createdByUserId: userId }],
-            ...(dto.equipmentAvailable && dto.equipmentAvailable.length > 0
-              ? { equipment: { in: dto.equipmentAvailable.map((e) => e.toUpperCase()) } }
+            ...(normalizedEquipment
+              ? { equipment: { in: normalizedEquipment } }
               : {}),
           },
           take: 24,
-          select: { name: true, primaryMuscle: true, equipment: true, movementPattern: true },
+          select: {
+            name: true,
+            primaryMuscle: true,
+            equipment: true,
+            movementPattern: true,
+          },
         }),
         this.prisma.personalRecord.findMany({
           where: { userId },
           orderBy: { achievedDate: 'desc' },
           take: 8,
-          select: { exerciseName: true, recordType: true, value: true, unit: true },
+          select: {
+            exerciseName: true,
+            recordType: true,
+            value: true,
+            unit: true,
+          },
         }),
       ]);
 
@@ -478,14 +574,25 @@ STRICT SECURITY & EPISTEMIC RULES:
       : [];
     for (const g of guidanceList) {
       if (String(g.action || '').toUpperCase() === 'STOP') {
-        const patternToken = String(g.pattern || g.movementGroup || g.movement || '').toUpperCase();
+        const patternToken = String(
+          g.pattern || g.movementGroup || g.movement || '',
+        ).toUpperCase();
         if (patternToken) stoppedPatterns.add(patternToken);
       }
     }
-    if (painAreas.some((p) => p.includes('SHOULDER') || p.includes('ELBOW') || p.includes('WRIST'))) {
+    if (
+      painAreas.some(
+        (p) =>
+          p.includes('SHOULDER') || p.includes('ELBOW') || p.includes('WRIST'),
+      )
+    ) {
       stoppedPatterns.add('PUSH');
     }
-    if (painAreas.some((p) => p.includes('KNEE') || p.includes('HIP') || p.includes('ANKLE'))) {
+    if (
+      painAreas.some(
+        (p) => p.includes('KNEE') || p.includes('HIP') || p.includes('ANKLE'),
+      )
+    ) {
       stoppedPatterns.add('SQUAT');
     }
     if (painAreas.some((p) => p.includes('BACK') || p.includes('SPINE'))) {
@@ -515,14 +622,21 @@ STRICT SECURITY & EPISTEMIC RULES:
         mode: dto.mode,
         exerciseName: dto.exerciseName ?? null,
         equipmentAvailable: dto.equipmentAvailable ?? [],
-        readinessScore: dto.readinessScore ?? latestRecovery?.readinessScore ?? null,
+        readinessScore:
+          dto.readinessScore ?? latestRecovery?.readinessScore ?? null,
         painAreas,
         stoppedPatterns: Array.from(stoppedPatterns),
-        requiresMedicalAttention: latestRecovery?.requiresMedicalAttention ?? false,
+        requiresMedicalAttention:
+          latestRecovery?.requiresMedicalAttention ?? false,
         notes: dto.notes ?? null,
-        personalRecords: personalRecords.map((p) => `${p.exerciseName}: ${p.value} ${p.unit}`),
-        plannedExercises: activePlan?.days[0]?.exercises.map((e) => e.exerciseName) ?? [],
-        safeCatalogOptions: safeCatalog.map((c) => `${c.name} (${c.equipment}, ${c.primaryMuscle})`),
+        personalRecords: personalRecords.map(
+          (p) => `${p.exerciseName}: ${p.value} ${p.unit}`,
+        ),
+        plannedExercises:
+          activePlan?.days[0]?.exercises.map((e) => e.exerciseName) ?? [],
+        safeCatalogOptions: safeCatalog.map(
+          (c) => `${c.name} (${c.equipment}, ${c.primaryMuscle})`,
+        ),
       },
     );
 
@@ -543,10 +657,12 @@ STRICT SAFETY RULES:
     }>(userId, 'WORKOUT_ASSIST', {
       prompt,
       systemInstruction,
+      jsonSchema: WORKOUT_ASSIST_RESPONSE_SCHEMA as Record<string, any>,
       taskType: 'WORKOUT_ASSIST',
     });
 
-    const fallbackSwap = safeCatalog[0]?.name ?? 'Light Pain-Free Mobility Walk';
+    const fallbackSwap =
+      safeCatalog[0]?.name ?? 'Light Pain-Free Mobility Walk';
     const rawSwap =
       typeof llmRes.data?.recommendedSwap === 'string'
         ? llmRes.data.recommendedSwap.trim().slice(0, 120)
@@ -554,16 +670,24 @@ STRICT SAFETY RULES:
 
     const rawSwapUpper = rawSwap.toUpperCase();
     const violatesStopPattern =
-      (stoppedPatterns.has('PUSH') && /(PRESS|PUSHUP|PUSH-UP|DIP|FLY)/.test(rawSwapUpper)) ||
-      (stoppedPatterns.has('SQUAT') && /(SQUAT|LUNGE|LEG PRESS|STEP-UP)/.test(rawSwapUpper)) ||
-      (stoppedPatterns.has('HINGE') && /(DEADLIFT|HINGE|GOOD MORNING|RDLS?)/.test(rawSwapUpper));
+      (stoppedPatterns.has('PUSH') &&
+        /(PRESS|PUSHUP|PUSH-UP|DIP|FLY)/.test(rawSwapUpper)) ||
+      (stoppedPatterns.has('SQUAT') &&
+        /(SQUAT|LUNGE|LEG PRESS|STEP-UP)/.test(rawSwapUpper)) ||
+      (stoppedPatterns.has('HINGE') &&
+        /(DEADLIFT|HINGE|GOOD MORNING|RDLS?)/.test(rawSwapUpper));
 
-    const catalogMatchForSwap = catalogMatches.find(
-      (c) => c.name.toLowerCase() === rawSwap.toLowerCase(),
-    );
+    const rawSwapLower = rawSwap.toLowerCase();
+    const catalogMatchForSwap = catalogMatches.find((c) => {
+      const cname = c.name.toLowerCase();
+      return (
+        cname === rawSwapLower ||
+        rawSwapLower.includes(cname) ||
+        cname.includes(rawSwapLower)
+      );
+    });
     const swapEquipmentViolation =
-      dto.equipmentAvailable &&
-      dto.equipmentAvailable.length > 0 &&
+      Boolean(normalizedEquipment && normalizedEquipment.length > 0) &&
       catalogMatches.length > 0 &&
       rawSwap.length > 0 &&
       !catalogMatchForSwap;
@@ -575,7 +699,12 @@ STRICT SAFETY RULES:
 
     const adjustedSets = Math.min(
       8,
-      Math.max(1, Math.round(Number(llmRes.data?.adjustedSets) || (recoveryCautionApplied ? 2 : 3))),
+      Math.max(
+        1,
+        Math.round(
+          Number(llmRes.data?.adjustedSets) || (recoveryCautionApplied ? 2 : 3),
+        ),
+      ),
     );
     const restSeconds = Math.min(
       300,
@@ -597,15 +726,20 @@ STRICT SAFETY RULES:
       recommendedSwap: safeRecommendedSwap,
       adjustedSets,
       adjustedRepRange:
-        typeof llmRes.data?.adjustedRepRange === 'string' && llmRes.data.adjustedRepRange.trim()
+        typeof llmRes.data?.adjustedRepRange === 'string' &&
+        llmRes.data.adjustedRepRange.trim()
           ? llmRes.data.adjustedRepRange.trim().slice(0, 20)
           : recoveryCautionApplied
             ? '10-12'
             : '8-10',
       restSeconds,
       formCues: Array.isArray(llmRes.data?.formCues)
-        ? llmRes.data.formCues.filter((c): c is string => typeof c === 'string').slice(0, 4)
-        : ['Maintain controlled tempo and stop if sharp joint discomfort occurs.'],
+        ? llmRes.data.formCues
+            .filter((c): c is string => typeof c === 'string')
+            .slice(0, 4)
+        : [
+            'Maintain controlled tempo and stop if sharp joint discomfort occurs.',
+          ],
       recoveryCautionApplied,
       isClinicalDiagnostic: false,
       safetyDisclaimer:

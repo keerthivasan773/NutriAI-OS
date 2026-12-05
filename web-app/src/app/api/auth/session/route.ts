@@ -2,17 +2,21 @@ import { NextResponse } from 'next/server';
 import {
   attachAuthCookies,
   clearAuthCookies,
+  getJwtExpiryMs,
   isJwtExpired,
   readSessionCookies,
   refreshTokensWithBackend,
 } from '@/lib/server/bff';
+
+export const preferredRegion = 'iad1';
+export const maxDuration = 30;
 
 export async function GET() {
   const { accessToken, refreshToken, user } = await readSessionCookies();
 
   if (accessToken && user && !isJwtExpired(accessToken)) {
     return NextResponse.json(
-      { authenticated: true, user },
+      { authenticated: true, user, expiresAtMs: getJwtExpiryMs(accessToken) },
       {
         status: 200,
         headers: { 'Cache-Control': 'no-store, private' },
@@ -25,7 +29,11 @@ export async function GET() {
     if (refreshed) {
       const resolvedUser = refreshed.user ?? user;
       const response = NextResponse.json(
-        { authenticated: true, user: resolvedUser },
+        {
+          authenticated: true,
+          user: resolvedUser,
+          expiresAtMs: getJwtExpiryMs(refreshed.accessToken),
+        },
         {
           status: 200,
           headers: { 'Cache-Control': 'no-store, private' },

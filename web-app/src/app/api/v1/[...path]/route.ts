@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+
+export const preferredRegion = 'iad1';
+export const maxDuration = 60;
 import {
   attachAuthCookies,
   clearAuthCookies,
@@ -69,6 +72,7 @@ async function forwardRequest(
     headers,
     body: bodyBuffer && request.method !== 'GET' && request.method !== 'HEAD' ? bodyBuffer : undefined,
     cache: 'no-store',
+    signal: AbortSignal.timeout(50_000),
   });
 }
 

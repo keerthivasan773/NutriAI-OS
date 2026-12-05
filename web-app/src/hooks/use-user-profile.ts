@@ -83,13 +83,16 @@ export function useUpdateProfileMutation() {
   return useMutation({
     mutationFn: (payload: UpdateProfilePayload) =>
       nutriApi.updateUserProfile(payload),
-    onSuccess: async (data) => {
+    onSuccess: async (data, variables) => {
       if (data.profile) {
-        hydratePreferencesFromServer({
-          themePreference: data.profile.themePreference,
-          weightUnit: data.profile.weightUnit,
-          lengthUnit: data.profile.lengthUnit,
-        });
+        hydratePreferencesFromServer(
+          {
+            themePreference: data.profile.themePreference,
+            weightUnit: data.profile.weightUnit,
+            lengthUnit: data.profile.lengthUnit,
+          },
+          { forceTheme: variables.themePreference !== undefined },
+        );
       }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: USER_PROFILE_QUERY_KEY }),
