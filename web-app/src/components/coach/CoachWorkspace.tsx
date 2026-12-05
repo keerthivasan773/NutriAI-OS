@@ -398,7 +398,7 @@ export function CoachWorkspace({ enabled }: { enabled: boolean }) {
                 }`}
               >
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
-                  {msg.role === 'USER' ? 'You' : 'NutriAI Coach'}
+                  {msg.role === 'USER' ? 'You' : 'ATHLONIX Coach'}
                 </p>
                 <p className="whitespace-pre-line">{msg.content}</p>
 

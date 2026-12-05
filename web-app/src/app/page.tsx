@@ -138,7 +138,7 @@ export default function HomeDashboardPage() {
               Your Body. Your Goals. Your AI Coach.
             </h1>
             <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-              NutriAI OS connects your daily nutrition, workouts, body metrics, and recovery into one adaptive transformation system. Sign in to load your live data from the NutriAI backend.
+              ATHLONIX connects your daily nutrition, workouts, body metrics, and recovery into one adaptive transformation system. Sign in to load your live data.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 pt-1">

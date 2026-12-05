@@ -4,7 +4,6 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  Activity,
   Dumbbell,
   Home,
   Moon,
@@ -16,6 +15,7 @@ import {
   Utensils,
   Download,
 } from 'lucide-react';
+import { AthlonixLogo } from '@/components/brand/athlonix-logo';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/stores/app-store';
 import { usePwaInstall } from '@/components/providers';
@@ -69,11 +69,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Desktop Left Rail */}
       <aside className="hidden md:flex md:w-64 md:flex-col md:border-r md:border-[var(--border-subtle)] md:bg-[var(--bg-surface)] md:px-4 md:py-6">
         <Link href="/" className="flex items-center gap-2.5 px-2 pb-6">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]">
-            <Activity className="h-5 w-5" />
-          </div>
+          <AthlonixLogo size={36} />
           <div>
-            <p className="text-sm font-bold tracking-tight">NutriAI OS</p>
+            <p className="text-sm font-bold tracking-tight">ATHLONIX</p>
             <p className="text-[11px] text-[var(--text-secondary)]">
               Body Transformation OS
             </p>
@@ -138,10 +136,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header className="glass-nav sticky top-0 z-30 border-b px-4 py-3 sm:px-6">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
             <Link href="/" className="flex items-center gap-2 md:hidden">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]">
-                <Activity className="h-4 w-4" />
-              </div>
-              <span className="text-sm font-bold tracking-tight">NutriAI OS</span>
+              <AthlonixLogo size={32} className="rounded-lg" />
+              <span className="text-sm font-bold tracking-tight">ATHLONIX</span>
             </Link>
 
             <div className="hidden md:block">

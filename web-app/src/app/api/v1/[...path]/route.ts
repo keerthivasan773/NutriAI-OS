@@ -199,7 +199,7 @@ async function handleProxy(
     return nextRes;
   } catch {
     const errRes = NextResponse.json(
-      { error: { code: 'BACKEND_UNREACHABLE', message: 'NutriAI API backend is unreachable' } },
+      { error: { code: 'BACKEND_UNREACHABLE', message: 'ATHLONIX API backend is unreachable' } },
       { status: 503 },
     );
     applySensitiveCacheHeaders(errRes.headers, topPrefix);

@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Activity, ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
+import { AthlonixLogo } from '@/components/brand/athlonix-logo';
 import { z } from 'zod';
 import { nutriApi, ApiError } from '@/lib/api/client';
 import { useSession } from '@/hooks/use-session';
@@ -69,16 +70,14 @@ export default function RegisterPage() {
         className="mb-6 inline-flex min-h-[44px] items-center gap-2 self-start text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to NutriAI OS
+        Back to ATHLONIX
       </Link>
 
       <SpecularCard className="motion-enter space-y-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]">
-            <Activity className="h-5 w-5" />
-          </div>
+          <AthlonixLogo size={40} />
           <div>
-            <h1 className="text-xl font-bold tracking-tight">Create NutriAI Account</h1>
+            <h1 className="text-xl font-bold tracking-tight">Create ATHLONIX Account</h1>
             <p className="text-xs text-[var(--text-secondary)]">
               Free core tracking with AI coaching upgrade path
             </p>

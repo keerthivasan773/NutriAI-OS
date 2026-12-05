@@ -101,7 +101,7 @@ export function NutritionAnalyticsPanel({
             data?.message ??
             `Currently ${data?.daysLogged ?? 0} logged ${
               data?.daysLogged === 1 ? 'day' : 'days'
-            } in this ${range} window. NutriAI OS withholds adherence scores and trend averages until real multi-day data exists.`
+            } in this ${range} window. ATHLONIX withholds adherence scores and trend averages until real multi-day data exists.`
           }
         />
       ) : (

@@ -1,13 +1,13 @@
 {
-  "name": "NutriAI OS",
-  "short_name": "NutriAI",
+  "name": "ATHLONIX",
+  "short_name": "ATHLONIX",
   "description": "Your Body. Your Goals. Your AI Coach.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#09090b",
-  "theme_color": "#09090b",
+  "background_color": "#19183B",
+  "theme_color": "#19183B",
   "prefer_related_applications": false,
   "icons": [
     {

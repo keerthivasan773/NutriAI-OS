@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nutriai-os-shell-v3';
+const CACHE_NAME = 'athlonix-shell-v4';
 const SHELL_ASSETS = ['/', '/manifest.json'];
 const ALLOWED_NOTIFICATION_ROUTES = new Set([
   '/',
@@ -86,11 +86,11 @@ self.addEventListener('push', (event) => {
   const title =
     typeof parsed.title === 'string' && parsed.title.trim()
       ? parsed.title.trim().slice(0, 80)
-      : 'NutriAI OS Reminder';
+      : 'ATHLONIX Reminder';
   const body =
     typeof parsed.body === 'string' && parsed.body.trim()
       ? parsed.body.trim().slice(0, 200)
-      : 'Open NutriAI OS for your daily check-in.';
+      : 'Open ATHLONIX for your daily check-in.';
   const tag =
     typeof parsed.tag === 'string' && parsed.tag.trim()
       ? parsed.tag.trim().slice(0, 48)
@@ -102,7 +102,7 @@ self.addEventListener('push', (event) => {
   const options = {
     body,
     tag,
-    icon: '/icons/icon-192.png',
+    icon: '/icons/Icon-192.png',
     data: { url: safeUrl },
     ...(isWakeAlarm ? { requireInteraction: true } : {}),
     ...(isSleepAlarm

@@ -88,8 +88,8 @@ async function bootstrap() {
 
   if (enableSwagger) {
     const config = new DocumentBuilder()
-      .setTitle('NutriAI OS API')
-      .setDescription('The authoritative backend contract for NutriAI OS')
+      .setTitle('ATHLONIX API')
+      .setDescription('The authoritative backend contract for ATHLONIX')
       .setVersion('1.0')
       .addBearerAuth()
       .build();

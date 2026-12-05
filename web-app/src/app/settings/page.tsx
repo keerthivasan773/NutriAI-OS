@@ -1150,7 +1150,7 @@ export default function SettingsPage() {
                   <p className="text-xs text-[var(--text-secondary)]">
                     {authenticated && user
                       ? user.email
-                      : 'Sign in to sync with NutriAI backend'}
+                      : 'Sign in to sync with ATHLONIX'}
                   </p>
                 </div>
               </div>
@@ -1317,12 +1317,12 @@ export default function SettingsPage() {
               </StatusBadge>
             </div>
             <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-              On mobile Chrome or Safari, add NutriAI OS to your Home Screen for a full-screen standalone app experience with offline shell caching.
+              On mobile Chrome or Safari, add ATHLONIX to your Home Screen for a full-screen standalone app experience with offline shell caching.
             </p>
             {canInstall && (
               <ActionButton onClick={promptInstall}>
                 <Download className="h-4 w-4" />
-                Install NutriAI OS
+                Install ATHLONIX
               </ActionButton>
             )}
           </SpecularCard>

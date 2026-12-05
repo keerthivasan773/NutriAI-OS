@@ -3,7 +3,8 @@
 import React, { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Activity, ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
+import { AthlonixLogo } from '@/components/brand/athlonix-logo';
 import { z } from 'zod';
 import { nutriApi, ApiError } from '@/lib/api/client';
 import { useSession } from '@/hooks/use-session';
@@ -86,16 +87,14 @@ export default function LoginPage() {
         className="mb-6 inline-flex min-h-[44px] items-center gap-2 self-start text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to NutriAI OS
+        Back to ATHLONIX
       </Link>
 
       <SpecularCard className="motion-enter space-y-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]">
-            <Activity className="h-5 w-5" />
-          </div>
+          <AthlonixLogo size={40} />
           <div>
-            <h1 className="text-xl font-bold tracking-tight">Sign in to NutriAI OS</h1>
+            <h1 className="text-xl font-bold tracking-tight">Sign in to ATHLONIX</h1>
             <p className="text-xs text-[var(--text-secondary)]">
               Session secured via HttpOnly cookies
             </p>
@@ -149,7 +148,7 @@ export default function LoginPage() {
         <GoogleAuthButton mode="login" />
 
         <p className="text-center text-xs text-[var(--text-secondary)]">
-          New to NutriAI OS?{' '}
+          New to ATHLONIX?{' '}
           <Link href="/register" className="font-semibold text-[var(--accent-primary)] hover:underline">
             Create an account
           </Link>

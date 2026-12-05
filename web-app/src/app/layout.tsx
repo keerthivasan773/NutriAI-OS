@@ -4,14 +4,14 @@ import { Providers } from '@/components/providers';
 import { AppShell } from '@/components/layout/app-shell';
 
 export const metadata: Metadata = {
-  title: 'NutriAI OS — Body Transformation Assistant',
+  title: 'ATHLONIX — Body Transformation Assistant',
   description:
     'Your Body. Your Goals. Your AI Coach. Mobile-first nutrition, workout, body analytics, and AI coaching platform.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'NutriAI OS',
+    title: 'ATHLONIX',
   },
   icons: {
     icon: '/favicon.png',
@@ -25,7 +25,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: 'cover',
-  themeColor: '#09090b',
+  themeColor: '#19183B',
 };
 
 export default function RootLayout({

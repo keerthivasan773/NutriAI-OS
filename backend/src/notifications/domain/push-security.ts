@@ -230,7 +230,7 @@ export function buildSafeNotificationPayload(
   switch (type) {
     case 'MEAL_REMINDER':
       return {
-        title: 'NutriAI OS Check-In',
+        title: 'ATHLONIX Check-In',
         body: 'Ready to log your next meal when convenient.',
         tag: 'nutriai-meal',
         url: '/nutrition',

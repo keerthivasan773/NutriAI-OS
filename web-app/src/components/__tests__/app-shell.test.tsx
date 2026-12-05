@@ -35,6 +35,8 @@ describe('AppShell', () => {
     const mobileNav = screen.getByRole('navigation', {
       name: 'Mobile bottom navigation',
     });
+    expect(screen.getAllByText('ATHLONIX').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByAltText('ATHLONIX logo').length).toBeGreaterThanOrEqual(1);
     expect(mobileNav).toBeInTheDocument();
     expect(mobileNav).toHaveTextContent('Home');
     expect(mobileNav).toHaveTextContent('Nutrition');

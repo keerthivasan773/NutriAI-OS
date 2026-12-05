@@ -81,7 +81,7 @@ export class ConfiguredEmailTransport implements EmailTransport {
     const fromRaw =
       this.configService.get<string>('MAIL_FROM')?.trim() ||
       this.configService.get<string>('SMTP_FROM')?.trim() ||
-      'NutriAI OS <no-reply@nutriai.local>';
+      'ATHLONIX <no-reply@athlonix.local>';
     const from = sanitizeEmailHeaderValue(fromRaw, 'from');
     const replyTo = message.replyTo
       ? sanitizeEmailAddress(message.replyTo, 'replyTo')
@@ -383,15 +383,15 @@ export class EmailDeliveryService {
 
     const actionLabel =
       params.purpose === 'EMAIL_REGISTER'
-        ? 'complete your NutriAI OS registration'
+        ? 'complete your ATHLONIX registration'
         : params.purpose === 'GOOGLE_SIGNUP'
-          ? 'finish creating your NutriAI OS account with Google'
+          ? 'finish creating your ATHLONIX account with Google'
           : params.purpose === 'GOOGLE_SIGNIN'
-            ? 'verify your Google Sign-In to NutriAI OS'
-            : 'sign in to your NutriAI OS account';
+            ? 'verify your Google Sign-In to ATHLONIX'
+            : 'sign in to your ATHLONIX account';
 
     const subject = sanitizeEmailHeaderValue(
-      `NutriAI OS verification code`,
+      `ATHLONIX verification code`,
       'subject',
     );
 
@@ -408,7 +408,7 @@ export class EmailDeliveryService {
 
     const html = [
       `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #18181b;">`,
-      `<h2 style="margin: 0 0 12px; font-size: 20px;">NutriAI OS Verification</h2>`,
+      `<h2 style="margin: 0 0 12px; font-size: 20px;">ATHLONIX Verification</h2>`,
       `<p style="margin: 0 0 16px; color: #3f3f46;">Hi ${escapeHtml(safeName)}, use the one-time code below to ${escapeHtml(actionLabel)}:</p>`,
       `<div style="font-size: 30px; font-weight: 700; letter-spacing: 6px; padding: 14px 20px; border-radius: 10px; background: #f4f4f5; display: inline-block; margin-bottom: 16px;">${escapeHtml(params.code)}</div>`,
       `<p style="margin: 0; font-size: 13px; color: #52525b;">Expires in ${params.ttlMinutes} minutes. Never share this code with anyone.</p>`,
