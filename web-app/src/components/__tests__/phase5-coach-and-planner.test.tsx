@@ -126,6 +126,10 @@ describe('Phase 5 Coach, Meal Planner & Weekly Reports UI', () => {
     expect(await screen.findByText(/Proposed Adjustment: -200 kcal\/day/)).toBeInTheDocument();
     expect(await screen.findByText(/WeightLog: 3 weigh-ins/)).toBeInTheDocument();
     expect(screen.getByText('What should I eat for dinner?')).toBeInTheDocument();
+
+    const messagesFeed = screen.getByLabelText('Coach conversation messages');
+    expect(messagesFeed.className).toContain('overflow-y-auto');
+    expect(messagesFeed.className).toContain('h-[min(46dvh,380px)]');
     expect(applySpy).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: /Confirm & Apply Target/i }));

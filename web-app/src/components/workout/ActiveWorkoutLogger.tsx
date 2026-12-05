@@ -176,14 +176,27 @@ export function ActiveWorkoutLogger({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onDiscardDraft()}
-          disabled={isFinishing}
-          className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] px-3 text-xs font-medium text-[var(--status-danger)]"
-        >
-          Discard
-        </button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {draft.exercises.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onOpenExerciseLibrary('add')}
+              disabled={isFinishing}
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)]/10 px-2.5 text-xs font-semibold text-[var(--accent-primary)] disabled:opacity-50"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Exercise
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onDiscardDraft()}
+            disabled={isFinishing}
+            className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] px-3 text-xs font-medium text-[var(--status-danger)]"
+          >
+            Discard
+          </button>
+        </div>
       </div>
 
       {finishError && <ErrorBanner message={finishError} />}

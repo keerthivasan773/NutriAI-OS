@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { ShieldAlert, Sparkles, X } from 'lucide-react';
 import { ActionButton, ErrorBanner, StatusBadge } from '@/components/ui/primitives';
+import { ModalViewportShell } from '@/components/ui/modal-shell';
 import { usePhase5Mutations } from '@/hooks/use-phase5';
 
 interface WorkoutAssistDrawerProps {
@@ -52,28 +53,23 @@ export function WorkoutAssistDrawer({ open, onClose }: WorkoutAssistDrawerProps)
   const result = workoutAssist.data;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="AI Workout Assistant"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-4"
-    >
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 shadow-2xl sm:rounded-2xl">
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-[var(--accent-primary)]" />
-            <h2 className="text-base font-bold">AI Workout Assistant</h2>
-          </div>
-          <button
-            type="button"
-            aria-label="Close AI Workout Assistant"
-            onClick={onClose}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-          >
-            <X className="h-4 w-4" />
-          </button>
+    <ModalViewportShell ariaLabel="AI Workout Assistant" panelClassName="max-w-lg">
+      <div className="shrink-0 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-5 w-5 text-[var(--accent-primary)]" />
+          <h2 className="text-base font-bold">AI Workout Assistant</h2>
         </div>
+        <button
+          type="button"
+          aria-label="Close AI Workout Assistant"
+          onClick={onClose}
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
 
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
             <label
@@ -180,6 +176,6 @@ export function WorkoutAssistDrawer({ open, onClose }: WorkoutAssistDrawerProps)
           </div>
         )}
       </div>
-    </div>
+    </ModalViewportShell>
   );
 }

@@ -135,6 +135,7 @@ export function useExerciseCatalog(
     difficulty?: ExperienceLevel;
     scope?: 'ALL' | 'SYSTEM' | 'CUSTOM';
     limit?: number;
+    offset?: number;
   },
   enabled: boolean,
 ) {

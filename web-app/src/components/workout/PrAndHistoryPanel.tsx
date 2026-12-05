@@ -7,6 +7,7 @@ import {
   SpecularCard,
   StatusBadge,
 } from '@/components/ui/primitives';
+import { ModalViewportShell } from '@/components/ui/modal-shell';
 import { useExerciseHistoryQuery } from '@/hooks/use-workouts';
 import type {
   PersonalRecordsResponse,
@@ -235,82 +236,78 @@ export function PrAndHistoryPanel({
       </SpecularCard>
 
       {selectedExerciseName && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${selectedExerciseName} History`}
+        <ModalViewportShell
+          ariaLabel={`${selectedExerciseName} History`}
+          panelClassName="max-w-lg"
         >
-          <div className="flex max-h-[85dvh] w-full max-w-lg flex-col rounded-t-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:rounded-3xl">
-            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3.5">
-              <div>
-                <h3 className="text-base font-bold">{selectedExerciseName}</h3>
-                <p className="text-xs text-[var(--text-secondary)]">
-                  Completed Exercise History &amp; Epley Estimated 1RM
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedExerciseName(null)}
-                aria-label="Close exercise history"
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
-              >
-                <X className="h-5 w-5" />
-              </button>
+          <div className="shrink-0 flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3.5">
+            <div>
+              <h3 className="text-base font-bold">{selectedExerciseName}</h3>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Completed Exercise History &amp; Epley Estimated 1RM
+              </p>
             </div>
-
-            <div className="flex-1 space-y-3 overflow-y-auto p-4">
-              {exerciseHistoryQuery.isLoading ? (
-                <div className="skeleton-shimmer h-28 rounded-xl" />
-              ) : exerciseHistoryQuery.isError ? (
-                <ErrorBanner
-                  message={exerciseHistoryQuery.error.message}
-                  onRetry={() => exerciseHistoryQuery.refetch()}
-                />
-              ) : (exerciseHistoryQuery.data?.history.length ?? 0) === 0 ? (
-                <p className="py-6 text-center text-sm text-[var(--text-secondary)]">
-                  No completed sets recorded for {selectedExerciseName} yet.
-                </p>
-              ) : (
-                exerciseHistoryQuery.data?.history.map((point) => (
-                  <div
-                    key={point.sessionId}
-                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-semibold">{point.workoutName}</p>
-                      <span className="tabular-nums text-xs text-[var(--text-muted)]">
-                        {point.date}
-                      </span>
-                    </div>
-                    <p className="tabular-nums mt-1 text-xs text-[var(--text-secondary)]">
-                      Top:{' '}
-                      {point.topWeightKg !== null
-                        ? formatWeightFromKg(point.topWeightKg, weightUnit)
-                        : '--'}{' '}
-                      · Est. 1RM (Epley):{' '}
-                      {point.bestEstimated1RmKg !== null
-                        ? formatWeightFromKg(point.bestEstimated1RmKg, weightUnit)
-                        : '--'}
-                    </p>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {point.sets.map((s) => (
-                        <span
-                          key={s.setNumber}
-                          className="tabular-nums rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px]"
-                        >
-                          S{s.setNumber}:{' '}
-                          {formatWeightFromKg(s.weightKg, weightUnit)} × {s.reps}
-                          {s.rpe !== null ? ` @${s.rpe}` : ''}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedExerciseName(null)}
+              aria-label="Close exercise history"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
-        </div>
+
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
+            {exerciseHistoryQuery.isLoading ? (
+              <div className="skeleton-shimmer h-28 rounded-xl" />
+            ) : exerciseHistoryQuery.isError ? (
+              <ErrorBanner
+                message={exerciseHistoryQuery.error.message}
+                onRetry={() => exerciseHistoryQuery.refetch()}
+              />
+            ) : (exerciseHistoryQuery.data?.history.length ?? 0) === 0 ? (
+              <p className="py-6 text-center text-sm text-[var(--text-secondary)]">
+                No completed sets recorded for {selectedExerciseName} yet.
+              </p>
+            ) : (
+              exerciseHistoryQuery.data?.history.map((point) => (
+                <div
+                  key={point.sessionId}
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-semibold">{point.workoutName}</p>
+                    <span className="tabular-nums text-xs text-[var(--text-muted)]">
+                      {point.date}
+                    </span>
+                  </div>
+                  <p className="tabular-nums mt-1 text-xs text-[var(--text-secondary)]">
+                    Top:{' '}
+                    {point.topWeightKg !== null
+                      ? formatWeightFromKg(point.topWeightKg, weightUnit)
+                      : '--'}{' '}
+                    · Est. 1RM (Epley):{' '}
+                    {point.bestEstimated1RmKg !== null
+                      ? formatWeightFromKg(point.bestEstimated1RmKg, weightUnit)
+                      : '--'}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {point.sets.map((s) => (
+                      <span
+                        key={s.setNumber}
+                        className="tabular-nums rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px]"
+                      >
+                        S{s.setNumber}:{' '}
+                        {formatWeightFromKg(s.weightKg, weightUnit)} × {s.reps}
+                        {s.rpe !== null ? ` @${s.rpe}` : ''}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </ModalViewportShell>
       )}
     </div>
   );
