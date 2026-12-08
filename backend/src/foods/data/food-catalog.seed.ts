@@ -1,6 +1,7 @@
 import { DietaryTag, FoodCatalogSeedItem, FoodCuisine } from '../domain/food.types';
 import { SOUTH_INDIAN_EXTRA_FOODS_SEED } from './south-indian-foods.seed';
 import { FRUITS_AND_SI_SNACKS_SEED } from './fruits-and-si-snacks.seed';
+import { TAMIL_NADU_EXTRA_FOODS_SEED } from './tamil-nadu-foods.seed';
 
 export const FOOD_CATALOG_SEED: FoodCatalogSeedItem[] = [
   // =========================================================================
@@ -1462,4 +1463,5 @@ export const FOOD_CATALOG_SEED: FoodCatalogSeedItem[] = [
   },
   ...SOUTH_INDIAN_EXTRA_FOODS_SEED,
   ...FRUITS_AND_SI_SNACKS_SEED,
+  ...TAMIL_NADU_EXTRA_FOODS_SEED,
 ];

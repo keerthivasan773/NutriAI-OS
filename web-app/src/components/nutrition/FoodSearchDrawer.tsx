@@ -320,7 +320,7 @@ export function FoodSearchDrawer({
             maxLength={80}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search fruits, idli, vada, murukku, dal, oats, chicken..."
+            placeholder="Search Tamil dishes, podi dosa, fruits, idli, vada, dal, chicken..."
             aria-label="Search food catalog"
             className="min-h-[44px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-10 pr-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
           />

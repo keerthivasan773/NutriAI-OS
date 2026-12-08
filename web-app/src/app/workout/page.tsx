@@ -1,8 +1,15 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { Award, Dumbbell, Library, RefreshCw } from 'lucide-react';
+import {
+  Award,
+  ChevronLeft,
+  ChevronRight,
+  Dumbbell,
+  Library,
+  RefreshCw,
+} from 'lucide-react';
 import {
   ActionButton,
   CardSkeleton,
@@ -40,7 +47,11 @@ import {
   type ActiveWorkoutExerciseDraft,
 } from '@/lib/workout-draft-db';
 import { computeRemainingSeconds } from '@/lib/workout-math';
+import { shiftLocalDateYYYYMMDD } from '@/lib/nutrition-math';
+import { formatLocalDateYYYYMMDD } from '@/lib/utils';
 import { useAppStore } from '@/stores/app-store';
+
+const emptySubscribe = () => () => {};
 
 function createDraftFromSession(session: WorkoutSession): ActiveWorkoutDraft {
   return {
@@ -95,7 +106,14 @@ function toDtoExercises(exercises: ActiveWorkoutExerciseDraft[]) {
 export default function WorkoutPage() {
   const { authenticated } = useSession();
   const selectedDate = useAppStore((s) => s.selectedDate);
+  const setSelectedDate = useAppStore((s) => s.setSelectedDate);
   const weightUnit = useAppStore((s) => s.weightUnit);
+  const hydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+  const todayStr = hydrated ? formatLocalDateYYYYMMDD() : '';
 
   const profileQuery = useUserProfile(authenticated);
   const { dailyQuery, historyQuery, planQuery, prsQuery, overloadQuery } =
@@ -461,40 +479,85 @@ export default function WorkoutPage() {
     });
   };
 
+  const handleChangeDate = (nextDate: string) => {
+    setUnlockedPrsBanner([]);
+    setCompletionBanner(null);
+    setSelectedDate(nextDate);
+  };
+
   return (
     <div className="space-y-5 pb-24">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Workout Engine</h1>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Splits, live logger, PR tracking &amp; overload · Units:{' '}
+          <p className="tabular-nums text-xs text-[var(--text-secondary)]">
+            {selectedDate === todayStr ? `Today · ${selectedDate}` : selectedDate}{' '}
+            · Splits, live logger, PR tracking &amp; overload · Units:{' '}
             {weightUnit.toUpperCase()}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {pendingSyncCount > 0 && (
-            <ActionButton variant="secondary" onClick={handleManualSync}>
-              <RefreshCw className="mr-1.5 h-4 w-4" />
-              Sync ({pendingSyncCount})
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label="Previous day"
+              onClick={() =>
+                handleChangeDate(shiftLocalDateYYYYMMDD(selectedDate, -1))
+              }
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+
+            <input
+              type="date"
+              aria-label="Select workout date"
+              value={selectedDate}
+              onChange={(e) => {
+                if (e.target.value) {
+                  handleChangeDate(e.target.value);
+                }
+              }}
+              className="tabular-nums min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-primary)]"
+            />
+
+            <button
+              type="button"
+              aria-label="Next day"
+              onClick={() =>
+                handleChangeDate(shiftLocalDateYYYYMMDD(selectedDate, 1))
+              }
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {pendingSyncCount > 0 && (
+              <ActionButton variant="secondary" onClick={handleManualSync}>
+                <RefreshCw className="mr-1.5 h-4 w-4" />
+                Sync ({pendingSyncCount})
+              </ActionButton>
+            )}
+            <ActionButton
+              variant="secondary"
+              onClick={() => setAssistOpen(true)}
+            >
+              AI Assist
             </ActionButton>
-          )}
-          <ActionButton
-            variant="secondary"
-            onClick={() => setAssistOpen(true)}
-          >
-            AI Assist
-          </ActionButton>
-          <ActionButton
-            variant="secondary"
-            onClick={() => {
-              setLibraryMode({ mode: 'add' });
-              setLibraryOpen(true);
-            }}
-          >
-            <Library className="mr-1.5 h-4 w-4" />
-            Exercise Library
-          </ActionButton>
+            <ActionButton
+              variant="secondary"
+              onClick={() => {
+                setLibraryMode({ mode: 'add' });
+                setLibraryOpen(true);
+              }}
+            >
+              <Library className="mr-1.5 h-4 w-4" />
+              Exercise Library
+            </ActionButton>
+          </div>
         </div>
       </div>
 
@@ -560,6 +623,29 @@ export default function WorkoutPage() {
             await clearActiveWorkoutDraft();
           }}
         />
+      ) : dailyQuery.data?.status === 'COMPLETED' ? (
+        <div className="rounded-2xl border border-[var(--status-success)]/40 bg-[var(--bg-surface)] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--status-success)]">
+                Logged on {dailyQuery.data.date}
+              </p>
+              <h2 className="text-base font-bold">{dailyQuery.data.workoutName}</h2>
+            </div>
+            <p className="tabular-nums text-xs text-[var(--text-secondary)]">
+              {dailyQuery.data.duration} min · ~{Math.round(dailyQuery.data.caloriesBurned)} est. kcal
+            </p>
+          </div>
+          {dailyQuery.data.exercises.length > 0 && (
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {dailyQuery.data.exercises.map((ex) => (
+                <StatusBadge key={ex.id ?? ex.name} tone="neutral">
+                  {ex.name} ({ex.sets.length} sets)
+                </StatusBadge>
+              ))}
+            </div>
+          )}
+        </div>
       ) : null}
 
       <RestTimerBar

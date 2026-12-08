@@ -214,4 +214,40 @@ describe('WorkoutPage Phase 3 Engine', () => {
       );
     });
   });
+
+  it('allows changing the workout date via Previous/Next/date input and renders logged workout summary for that date', async () => {
+    vi.mocked(nutriApi.getDailyWorkout).mockImplementation(async (date) => {
+      if (date === '2026-12-01') {
+        return {
+          id: 'sess-dec1',
+          workoutId: 'sess-dec1',
+          workoutName: 'Pull Day Session',
+          date: '2026-12-01',
+          duration: 50,
+          caloriesBurned: 340,
+          isCalorieEstimate: true,
+          status: 'COMPLETED',
+          completedAt: '2026-12-01T11:00:00Z',
+          exercises: [],
+        };
+      }
+      return null;
+    });
+
+    renderWorkout();
+
+    const dateInput = await screen.findByLabelText('Select workout date');
+    fireEvent.change(dateInput, { target: { value: '2026-12-01' } });
+
+    await waitFor(() => {
+      expect(nutriApi.getDailyWorkout).toHaveBeenCalledWith('2026-12-01');
+    });
+    expect(await screen.findByText(/Logged on 2026-12-01/i)).toBeInTheDocument();
+    expect(screen.getByText('Pull Day Session')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next day' }));
+    await waitFor(() => {
+      expect(nutriApi.getDailyWorkout).toHaveBeenCalledWith('2026-12-02');
+    });
+  });
 });

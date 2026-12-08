@@ -7,6 +7,7 @@ import { DietaryTag, FoodCuisine } from './domain/food.types';
 import { FOOD_CATALOG_SEED } from './data/food-catalog.seed';
 import { SOUTH_INDIAN_EXTRA_FOODS_SEED } from './data/south-indian-foods.seed';
 import { FRUITS_AND_SI_SNACKS_SEED } from './data/fruits-and-si-snacks.seed';
+import { TAMIL_NADU_EXTRA_FOODS_SEED } from './data/tamil-nadu-foods.seed';
 
 describe('FoodsService & FoodsSeedService', () => {
   let service: FoodsService;
@@ -79,8 +80,8 @@ describe('FoodsService & FoodsSeedService', () => {
   });
 
   describe('FoodsSeedService', () => {
-    it('contains verified foods across all 4 cuisines including expanded South Indian, fruit, and snack catalog', () => {
-      expect(FOOD_CATALOG_SEED.length).toBeGreaterThanOrEqual(290);
+    it('contains verified foods across all 4 cuisines including expanded South Indian, Tamil Nadu, fruit, and snack catalog', () => {
+      expect(FOOD_CATALOG_SEED.length).toBeGreaterThanOrEqual(410);
       const southIndianCount = FOOD_CATALOG_SEED.filter(
         (f) => f.cuisine === FoodCuisine.SOUTH_INDIAN,
       ).length;
@@ -91,9 +92,9 @@ describe('FoodsService & FoodsSeedService', () => {
         (f) =>
           f.cuisine === FoodCuisine.SOUTH_INDIAN && f.category === 'SNACK',
       ).length;
-      expect(southIndianCount).toBeGreaterThanOrEqual(190);
+      expect(southIndianCount).toBeGreaterThanOrEqual(320);
       expect(fruitsCount).toBeGreaterThanOrEqual(40);
-      expect(southIndianSnacksCount).toBeGreaterThanOrEqual(50);
+      expect(southIndianSnacksCount).toBeGreaterThanOrEqual(65);
       const cuisines = new Set(FOOD_CATALOG_SEED.map((f) => f.cuisine));
       expect(cuisines).toEqual(
         new Set([
@@ -111,6 +112,7 @@ describe('FoodsService & FoodsSeedService', () => {
       ).toBe(FOOD_CATALOG_SEED.length);
       const extraKeys = new Set(SOUTH_INDIAN_EXTRA_FOODS_SEED.map((f) => f.seedKey));
       const fruitSnackKeys = new Set(FRUITS_AND_SI_SNACKS_SEED.map((f) => f.seedKey));
+      const tamilNaduKeys = new Set(TAMIL_NADU_EXTRA_FOODS_SEED.map((f) => f.seedKey));
       for (const item of FOOD_CATALOG_SEED) {
         const availableCarbs = Math.max(
           0,
@@ -120,7 +122,7 @@ describe('FoodsService & FoodsSeedService', () => {
           item.proteinPer100g * 4 + availableCarbs * 4 + item.fatPer100g * 9;
         const atwaterTotal =
           item.proteinPer100g * 4 + item.carbsPer100g * 4 + item.fatPer100g * 9;
-        if (extraKeys.has(item.seedKey)) {
+        if (extraKeys.has(item.seedKey) || tamilNaduKeys.has(item.seedKey)) {
           expect(
             Math.abs(item.caloriesPer100g - atwaterTotal),
           ).toBeLessThanOrEqual(18);
